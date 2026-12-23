@@ -65,6 +65,8 @@ test("only an Admin votes for a Represented Member", async ({ page, sql }) => {
 
 test("voting is closed once the Activity has started", async ({ page, sql }) => {
   const url = await openDemo(page);
+  // A page left open without updates still offers to vote.
+  await page.route("**/live", (route) => route.abort());
   await openPicnic(page, url);
   await expect(question(page, "Are you coming?")).toBeVisible();
   await sql`update activities set starts_at = now() - interval '1 minute'
