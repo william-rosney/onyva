@@ -10,4 +10,23 @@
   --color-rose: #ffb3d1;
   --color-cobalt: #2346e8;
   --color-tomato: #ff6a4d;
+  --color-violet: #3b1a6e;
+  --color-mint: #9fe0b8;
+  --color-stone: #d6d3dc;
+}
+
+@layer base {
+  /* Keeps what is focused or jumped to clear of the week strip, which sticks to the top. */
+  html {
+    scroll-padding-top: 6.5rem;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+@utility travel-hatching {
+  background: repeating-linear-gradient(45deg, var(--color-ink) 0 3px, var(--color-sun) 3px 9px);
 }

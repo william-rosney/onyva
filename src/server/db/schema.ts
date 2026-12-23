@@ -141,6 +141,19 @@ export const members = pgTable(
   ],
 );
 
+/** The drawing that stands for an Activity on the Calendar. "generic" suits anything. */
+export const activityIllustration = pgEnum("activity_illustration", [
+  "generic",
+  "hike",
+  "games",
+  "meal",
+  "climbing",
+  "cinema",
+  "museum",
+  "picnic",
+  "concert",
+]);
+
 export const activities = pgTable(
   "activities",
   {
@@ -157,6 +170,7 @@ export const activities = pgTable(
     /** Cost per person, in euro cents. */
     costCents: integer(),
     travelMinutes: integer(),
+    illustration: activityIllustration().notNull().default("generic"),
     cancelledAt: instant(),
     createdAt: instant().notNull().defaultNow(),
   },

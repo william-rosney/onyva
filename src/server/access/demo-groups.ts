@@ -74,6 +74,7 @@ export async function openDemoGroup(
         link: activity.link,
         costCents: activity.costCents,
         travelMinutes: activity.travelMinutes,
+        illustration: activity.illustration,
         cancelledAt: activity.isCancelled ? now : null,
       })),
     );

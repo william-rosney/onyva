@@ -1,26 +1,31 @@
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db/client";
-import { activities, members, votes } from "@/server/db/schema";
-import { requireMembership } from "./membership";
+import { activities, members, votes, type activityIllustration } from "@/server/db/schema";
+import { AccessDenied, isId, requireMembership } from "./membership";
+
+export type Illustration = (typeof activityIllustration.enumValues)[number];
+
+const activityColumns = {
+  id: activities.id,
+  title: activities.title,
+  description: activities.description,
+  startsAt: activities.startsAt,
+  place: activities.place,
+  link: activities.link,
+  costCents: activities.costCents,
+  travelMinutes: activities.travelMinutes,
+  illustration: activities.illustration,
+  cancelledAt: activities.cancelledAt,
+  proposedBy: { id: members.id, name: members.name },
+};
 
 /** All of a Group's Activities in order of date, each with its Votes. */
 export async function listActivities(db: Database, userId: string, groupId: string) {
   const { group } = await requireMembership(db, userId, groupId);
   const [activityRows, voteRows] = await Promise.all([
     db
-      .select({
-        id: activities.id,
-        title: activities.title,
-        description: activities.description,
-        startsAt: activities.startsAt,
-        place: activities.place,
-        link: activities.link,
-        costCents: activities.costCents,
-        travelMinutes: activities.travelMinutes,
-        cancelledAt: activities.cancelledAt,
-        proposedBy: { id: members.id, name: members.name },
-      })
+      .select(activityColumns)
       .from(activities)
       .innerJoin(members, eq(members.id, activities.proposedBy))
       .where(eq(activities.groupId, group.id))
@@ -39,6 +44,30 @@ export async function listActivities(db: Database, userId: string, groupId: stri
       answer,
     })),
   }));
+}
+
+/** One Activity with its Votes. One that is not in the Group is refused like an unknown one. */
+export async function readActivity(
+  db: Database,
+  userId: string,
+  groupId: string,
+  activityId: string,
+) {
+  const { group } = await requireMembership(db, userId, groupId);
+  if (!isId(activityId)) throw new AccessDenied();
+  const [[activity], voteRows] = await Promise.all([
+    db
+      .select(activityColumns)
+      .from(activities)
+      .innerJoin(members, eq(members.id, activities.proposedBy))
+      .where(activityInGroup(group.id, activityId)),
+    db
+      .select({ memberId: votes.memberId, answer: votes.answer })
+      .from(votes)
+      .where(and(eq(votes.groupId, group.id), eq(votes.activityId, activityId))),
+  ]);
+  if (!activity) throw new AccessDenied();
+  return { ...activity, votes: voteRows };
 }
 
 const MAX_INTEGER = 2_147_483_647;

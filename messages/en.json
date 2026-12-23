@@ -11,12 +11,59 @@
     "failed": "The demo could not be opened. Try again in a moment.",
     "tooMany": "Too many demos were opened from your connection. Try again in an hour."
   },
-  "Group": {
+  "Calendar": {
     "demoNotice": "This is your private demo. It is deleted 24 hours after you open it.",
-    "activities": "Activities",
+    "timezone": "Times are shown in the group's timezone: {timezone}.",
+    "views": "Calendar view",
+    "week": "Week",
+    "month": "Month",
+    "period": "Change dates",
+    "days": "Days of the week",
+    "today": "Today",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "activityCount": "{count, plural, =0 {no activity} one {# activity} other {# activities}}",
+    "nothingPlanned": "Nothing planned",
+    "emptyWeek": "Nothing planned this week",
+    "emptyMonth": "Nothing planned this month",
+    "emptyGroup": "No activities yet",
+    "goToNext": "See the next activity, on {date}",
+    "goToLast": "See the last activity, on {date}",
     "cancelled": "Cancelled",
-    "proposedBy": "proposed by {name}",
-    "votes": "{yes} yes · {maybe} maybe · {no} no"
+    "coming": "{count, plural, =0 {Nobody yet} other {# coming}}",
+    "travel": "{duration} of travel before",
+    "travelKey": "Travel time before the activity",
+    "loading": "Opening the calendar…"
+  },
+  "Activity": {
+    "back": "Back to the calendar",
+    "cancelledNotice": "This activity will not take place.",
+    "place": "Place",
+    "travel": "Travel",
+    "noTravel": "None",
+    "leaveAt": "{duration}, leave at {time}",
+    "cost": "Cost",
+    "free": "Free",
+    "perPerson": "{price} per person",
+    "link": "Link",
+    "proposedBy": "Proposed by",
+    "timezone": "Timezone",
+    "whoIsComing": "Who is coming",
+    "answers": {
+      "yes": "Coming",
+      "maybe": "Maybe",
+      "no": "Not coming",
+      "none": "No answer yet"
+    }
+  },
+  "Error": {
+    "title": "Something went wrong",
+    "description": "The page could not be displayed. Try again in a moment.",
+    "retry": "Try again",
+    "retrying": "Trying again…",
+    "home": "Back to the home page"
   },
   "NotFound": {
     "title": "This page cannot be found",

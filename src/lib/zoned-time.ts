@@ -9,7 +9,7 @@ export function isTimezone(value: string): boolean {
 }
 
 /** The wall-clock time of an instant in a timezone, encoded as if it were UTC. */
-function wallClock(instant: number, timezone: string): number {
+export function wallClock(instant: number, timezone: string): number {
   const parts = new Intl.DateTimeFormat("en", {
     timeZone: timezone,
     hourCycle: "h23",
