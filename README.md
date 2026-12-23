@@ -1,135 +1,38 @@
-# Mon Agenda Familial - POC
+# Onyva
 
-Application web moderne permettant aux familles de gérer leur organisation quotidienne avec un calendrier partagé et une authentification simplifiée.
+Propose activities to your group on a shared calendar, and see at a glance who is coming.
 
-## 🚀 Stack Technique
+Onyva is being rebuilt from a [prototype](https://github.com/william-rosney/onyva/tree/v0-prototype) made for one family. The foundation is in place; the [v1 spec](https://github.com/william-rosney/onyva/issues/24) lists what comes next.
 
-- **Framework:** Next.js 15 (App Router)
-- **Langage:** TypeScript 5.2+
-- **Styling:** Tailwind CSS 3.4+ + shadcn/ui
-- **Animations:** Framer Motion
-- **Backend:** Supabase (PostgreSQL, Auth, Realtime)
-- **Calendrier:** FullCalendar (à venir)
+## Stack
 
-## 📋 Prérequis
+Next.js 16, TypeScript, Tailwind CSS, Postgres with Drizzle, and next-intl for French and English. [docs/adr](docs/adr) explains the choices that are not obvious.
 
-- Node.js 18+ et npm
-- Un compte Supabase (https://supabase.com)
+## Run it locally
 
-## 🛠️ Installation
-
-1. Cloner le repository
+You need Node.js 22 or later, pnpm and Docker.
 
 ```bash
-git clone https://github.com/william-rosney/poc-weekly-planner.git
-cd poc-weekly-planner
+pnpm install
+cp .env.example .env
+pnpm services     # Postgres, and Mailpit to read outgoing emails on http://localhost:8026
+pnpm db:migrate
+pnpm dev          # http://localhost:3000
 ```
 
-2. Installer les dépendances
+## Check it
 
 ```bash
-npm install
+pnpm format:check && pnpm lint && pnpm typecheck
+pnpm test               # unit tests
+pnpm test:integration   # against a temporary database, needs `pnpm services`
+pnpm build && pnpm test:e2e
 ```
 
-3. Configurer les variables d'environnement
+The browser tests need Chromium once: `pnpm exec playwright install chromium`.
 
-```bash
-cp .env.example .env.local
-```
+GitHub Actions runs all of these on every pull request.
 
-Puis éditer `.env.local` avec vos identifiants Supabase:
+## Contribute
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-
-4. Lancer le serveur de développement
-
-```bash
-npm run dev
-```
-
-Ouvrir [http://localhost:3000](http://localhost:3000) dans votre navigateur.
-
-## 📦 Scripts Disponibles
-
-```bash
-npm run dev              # Démarrer serveur dev
-npm run build            # Build de production
-npm start                # Serveur production
-npm run lint             # Linter le code
-npm run format           # Formatter le code avec Prettier
-npm run typecheck        # Vérifier les types TypeScript
-```
-
-## 🗂️ Structure du Projet
-
-```
-poc-weekly-planner/
-├── src/                   # Code source de l'application
-│   ├── app/              # Next.js App Router
-│   │   ├── layout.tsx   # Layout racine
-│   │   ├── page.tsx     # Page d'accueil
-│   │   └── globals.css  # Styles globaux
-│   ├── components/       # Composants React
-│   │   ├── ui/          # Composants shadcn/ui
-│   │   ├── layout/      # Composants de layout
-│   │   ├── common/      # Composants communs
-│   │   └── features/    # Composants par fonctionnalité
-│   ├── hooks/           # Hooks React personnalisés
-│   ├── lib/             # Bibliothèques et utilitaires
-│   │   ├── supabase/   # Configuration Supabase
-│   │   ├── types.ts    # Types TypeScript
-│   │   ├── utils.ts    # Fonctions utilitaires
-│   │   └── constants.ts # Constantes
-│   └── styles/          # Styles CSS additionnels
-├── public/              # Fichiers statiques
-├── supabase/            # Migrations et schémas SQL
-└── .claude/             # Configuration Claude Code
-```
-
-## 🔐 Authentification
-
-L'application utilise Supabase Auth avec Magic Link:
-
-1. Les utilisateurs sont pré-enregistrés dans la base de données
-2. Sélection du profil depuis une liste
-3. Réception d'un Magic Link par email
-4. Connexion automatique après validation
-
-## 📊 État du Projet
-
-### ✅ Étape 0 - Initialisation (Complétée)
-
-- [x] Projet Next.js 15 avec TypeScript
-- [x] Configuration Tailwind CSS
-- [x] Configuration ESLint + Prettier
-- [x] Structure de base des dossiers avec `src/`
-- [x] Configuration Supabase client
-- [x] README du projet
-
-### 🔄 Prochaines Étapes
-
-1. **Étape 1:** Authentification et gestion des utilisateurs
-2. **Étape 2:** Tableau de bord avec vue calendrier
-3. **Étape 3:** CRUD des événements
-4. **Étape 4:** Système de votes
-5. **Étape 5:** Améliorations UI/UX
-6. **Étape 6:** Synchronisation Realtime
-7. **Étape 7:** Finalisation et tests
-8. **Étape 8:** Déploiement sur Vercel
-
-Voir [Plan_Developpement_V1_WeeklyPlanner.md](Plan_Developpement_V1_WeeklyPlanner.md) pour plus de détails.
-
-## 📚 Documentation
-
-- [CLAUDE.md](CLAUDE.md) - Guide de développement pour l'IA
-- [POC_Familial_WeeklyPlanner.md](POC_Familial_WeeklyPlanner.md) - Spécifications initiales
-- [Plan_Developpement_V1_WeeklyPlanner.md](Plan_Developpement_V1_WeeklyPlanner.md) - Plan de développement détaillé
-
-## 🤝 Contribution
-
-Ce projet est actuellement en phase POC. Les contributions seront ouvertes après la finalisation de la première version.
-
-## 📄 Licence
-
-ISC
+[AGENTS.md](AGENTS.md) holds the working rules, for people and coding agents alike. [GLOSSARY.md](GLOSSARY.md) defines the words used in the code.

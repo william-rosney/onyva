@@ -1,0 +1,24 @@
+# Local services only. Ports are bound to this machine and offset from the defaults
+# so they can run next to another project's database.
+name: onyva
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: onyva
+      POSTGRES_PASSWORD: onyva
+      POSTGRES_DB: onyva
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onyva"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:1026:1025", "127.0.0.1:8026:8025"]
+
+volumes:
+  postgres-data:

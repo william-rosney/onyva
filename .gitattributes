@@ -1,0 +1,18 @@
+# Normalize line endings to LF for all text files across platforms.
+* text=auto eol=lf
+
+# Ensure shell scripts always use LF.
+*.sh text eol=lf
+
+# Windows-specific scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Treat common binary types as binary (no EOL normalization).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

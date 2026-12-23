@@ -1,28 +1,11 @@
-import { defineConfig } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import prettier from "eslint-config-prettier";
+import prettier from "eslint-config-prettier/flat";
+import { defineConfig, globalIgnores } from "eslint/config";
 
-const eslintConfig = defineConfig([
+export default defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
-  {
-    ignores: [".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**"],
-  },
-  {
-    rules: {
-      "no-console": ["warn", { allow: ["warn", "error"] }],
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        {
-          argsIgnorePattern: "^_",
-          varsIgnorePattern: "^_",
-        },
-      ],
-      "@typescript-eslint/no-explicit-any": "error",
-    },
-  },
+  globalIgnores([".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
 ]);
-
-export default eslintConfig;
