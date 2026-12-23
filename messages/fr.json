@@ -9,7 +9,17 @@
     "opening": "Ouverture de la démo…",
     "notice": "Sans compte. Votre démo est privée et supprimée après 24 heures.",
     "failed": "La démo n'a pas pu s'ouvrir. Réessayez dans un instant.",
-    "tooMany": "Trop de démos ont été ouvertes depuis votre connexion. Réessayez dans une heure."
+    "tooMany": "Trop de démos ont été ouvertes depuis votre connexion. Réessayez dans une heure.",
+    "viewAs": "Voir en tant que",
+    "roles": {
+      "admin": "Admin",
+      "member": "Membre"
+    },
+    "rights": {
+      "admin": "Un admin gère toutes les activités et vote pour les membres sans compte.",
+      "member": "Un membre gère seulement les activités qu'il a proposées et vote seulement pour lui-même."
+    },
+    "viewAsFailed": "Le point de vue n'a pas pu changer. Réessayez dans un instant."
   },
   "Calendar": {
     "demoNotice": "Ceci est votre démo privée. Elle est supprimée 24 heures après son ouverture.",

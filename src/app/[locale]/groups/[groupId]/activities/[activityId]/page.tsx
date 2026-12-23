@@ -12,6 +12,7 @@ import { LiveUpdates } from "../../live-updates";
 import { loadActivity, loadGroup, loadMembers, type Activity, type Group } from "../../load";
 import { MemberFace } from "../../member-face";
 import { useDuration } from "../../use-duration";
+import { ViewAs } from "../../view-as";
 import { ManageActivity } from "./manage-activity";
 import { VoteForm } from "./vote-form";
 
@@ -67,7 +68,14 @@ function ActivityDetails({
         <span aria-hidden="true">←</span> {t("back")}
         <LinkPending />
       </Link>
+      {group.expiresAt && (
+        <div className="bg-sun mt-2 rounded-lg p-3 text-sm">
+          <ViewAs groupId={group.id} role={group.me.role} />
+        </div>
+      )}
       <ManageActivity
+        // A question or an outcome shown to one role must not come back after changing role.
+        key={group.me.role}
         groupId={group.id}
         activityId={activity.id}
         changes={allowedChanges(group.me, activity)}

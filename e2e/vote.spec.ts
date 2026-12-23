@@ -1,7 +1,7 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { addDays, dayOf } from "../src/lib/calendar";
 import { expectAccessible } from "./accessible";
-import { groupIdOf, openDemo } from "./open-demo";
+import { groupIdOf, openDemo, viewAs } from "./open-demo";
 import { test } from "./test";
 
 const TIMEZONE = "Europe/Paris";
@@ -9,6 +9,7 @@ const inDays = (count: number) => addDays(dayOf(new Date(), TIMEZONE), count);
 test.use({ timezoneId: TIMEZONE });
 
 const question = (page: Page, name: string) => page.getByRole("group", { name });
+const questions = (page: Page) => page.getByRole("group", { name: /coming\?$/ });
 const answer = (page: Page, name: string, choice: string) =>
   question(page, name).getByRole("button", { name: choice, exact: true });
 const count = (page: Page, title: string) => page.getByRole("heading", { name: title });
@@ -49,16 +50,14 @@ test("a Member votes, then changes their mind", async ({ page }) => {
   await expect(answer(page, "Are you coming?", "Maybe")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("only an Admin votes for a Represented Member", async ({ page, sql }) => {
+test("only an Admin votes for a Represented Member", async ({ page }) => {
   const url = await openDemo(page);
   await openPicnic(page, url);
-  await expect(page.getByRole("group")).toHaveCount(2); // Not one for each Member.
+  await expect(questions(page)).toHaveCount(2); // Not one for each Member.
   await answer(page, "Is Grandma Rose coming?", "No").click();
   await expect(count(page, "Not coming (1)")).toBeVisible();
 
-  await sql`update members set role = 'member'
-    where group_id = ${groupIdOf(url)} and user_id is not null`;
-  await page.reload();
+  await viewAs(page, "Member");
   await expect(question(page, "Are you coming?")).toBeVisible();
   await expect(question(page, "Is Grandma Rose coming?")).toBeHidden();
 });
@@ -76,7 +75,7 @@ test("voting is closed once the Activity has started", async ({ page, sql }) => 
   const explanation = page.getByText("This vote was not saved");
   await expect(explanation).toBeVisible();
   await expect(explanation).toBeFocused();
-  await expect(page.getByRole("group")).toHaveCount(0);
+  await expect(questions(page)).toHaveCount(0);
   await expect(count(page, "Coming (2)")).toBeVisible();
   await expectAccessible(page);
 });

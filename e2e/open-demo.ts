@@ -19,4 +19,17 @@ export async function openDemo(page: Page) {
   return page.url();
 }
 
+/** Changes the visitor's role with "View as", and waits until the server has saved it. */
+export async function viewAs(page: Page, role: "Admin" | "Member") {
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.ok(),
+  );
+  const choice = page
+    .getByRole("group", { name: "View as" })
+    .getByRole("button", { name: role, exact: true });
+  await choice.click();
+  await saved;
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+}
+
 export const groupIdOf = (url: string) => /groups\/([0-9a-f-]{36})/.exec(url)![1]!;

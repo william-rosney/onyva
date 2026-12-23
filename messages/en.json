@@ -9,7 +9,17 @@
     "opening": "Opening the demo…",
     "notice": "No account needed. Your demo is private and deleted after 24 hours.",
     "failed": "The demo could not be opened. Try again in a moment.",
-    "tooMany": "Too many demos were opened from your connection. Try again in an hour."
+    "tooMany": "Too many demos were opened from your connection. Try again in an hour.",
+    "viewAs": "View as",
+    "roles": {
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "rights": {
+      "admin": "An admin manages every activity, and votes for members who have no account.",
+      "member": "A member manages only the activities they proposed, and votes only for themselves."
+    },
+    "viewAsFailed": "The point of view could not be changed. Try again in a moment."
   },
   "Calendar": {
     "demoNotice": "This is your private demo. It is deleted 24 hours after you open it.",

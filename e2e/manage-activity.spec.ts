@@ -1,8 +1,7 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { addDays, dayOf } from "../src/lib/calendar";
 import { expectAccessible } from "./accessible";
-import { groupIdOf, openDemo } from "./open-demo";
-import { test } from "./test";
+import { openDemo, viewAs } from "./open-demo";
 
 const TIMEZONE = "Europe/Paris";
 const inDays = (count: number) => addDays(dayOf(new Date(), TIMEZONE), count);
@@ -176,10 +175,9 @@ test("cancelling asks first, keeps the Activity visible, and can be undone", asy
   await expect(page.getByText("This activity will not take place.")).toBeHidden();
 });
 
-test("a Member manages their own Activities only", async ({ page, sql }) => {
+test("a Member manages their own Activities only", async ({ page }) => {
   const url = await openDemo(page);
-  await sql`update members set role = 'member'
-    where group_id = ${groupIdOf(url)} and user_id is not null`;
+  await viewAs(page, "Member");
 
   await openActivity(page, url, 5, "Museum visit"); // The visitor's own.
   await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();

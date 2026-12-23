@@ -4,7 +4,8 @@ import type { Database } from "@/server/db/client";
 import { activities, groups, members, users, votes } from "@/server/db/schema";
 import { demoContent } from "@/server/demo/content";
 import { localTimeOnDay } from "@/lib/zoned-time";
-import { AccessDenied } from "./membership";
+import { announceChange } from "./live";
+import { AccessDenied, requireMembership, type Membership } from "./membership";
 
 export type DemoVisitor = { userId: string; sessionExpiresAt: Date };
 
@@ -89,6 +90,29 @@ export async function openDemoGroup(
       ),
     );
     return { groupId };
+  });
+}
+
+/**
+ * Gives the visitor of a Demo Group another role in it, so every rule applies as it would to that
+ * Member. Refused in any other Group. The current role does not matter, or a visitor who became a
+ * Member could not go back.
+ */
+export async function viewAs(
+  db: Database,
+  userId: string,
+  groupId: string,
+  role: Membership["member"]["role"],
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const { group, member } = await requireMembership(tx, userId, groupId);
+    const [demo] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(and(eq(groups.id, group.id), eq(groups.demoVisitorId, userId)));
+    if (!demo) throw new AccessDenied();
+    await tx.update(members).set({ role }).where(eq(members.id, member.id));
+    await announceChange(tx, group.id);
   });
 }
 
