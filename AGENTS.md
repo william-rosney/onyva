@@ -15,6 +15,7 @@ A Group proposes Activities on a shared Calendar and its Members vote on whether
 - **Times belong to the Group.** Store instants in UTC and display them in the Group's timezone, whatever the viewer's own.
 - **French and English ship together.** Add UI copy in both languages in the same change. Code, comments, commits and docs are in English.
 - **Migrations are generated.** Edit `src/server/db/schema.ts`, then run `pnpm db:generate --name <change>`. A migration already on `main` is never edited; add another.
+- **Deprecated code is migrated, not silenced.** Lint rejects it and names the replacement. If you cannot migrate, say why next to the `eslint-disable`.
 - **Mobile first.** Check each screen at 375px before desktop.
 
 ## Workflow
