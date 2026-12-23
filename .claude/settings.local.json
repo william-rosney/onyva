@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": ["Bash(git log:*)", "Bash(npm install:*)", "Bash(find:*)"],
-    "deny": [],
-    "ask": []
-  },
-  "enabledMcpjsonServers": ["next-devtools", "shadcn"]
-}

@@ -1,12 +1,9 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
-  reactStrictMode: true,
-  output: "standalone",
-
-  // Note: allowedDevOrigins will be available in a future Next.js version
-  // For now, the warning can be safely ignored in development
-  // Always access the app via http://localhost:3000 (not 127.0.0.1)
+  // Upgrades are planned as tickets, not suggested to agents in the middle of other work.
+  experimental: { agentUpgrade: false },
 };
 
-export default nextConfig;
+export default createNextIntlPlugin()(nextConfig);
