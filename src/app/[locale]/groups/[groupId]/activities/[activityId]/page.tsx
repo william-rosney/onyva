@@ -3,15 +3,17 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { dayOf } from "@/lib/calendar";
-import { allowedChanges } from "@/server/access";
+import { allowedChanges, allowedVoters } from "@/server/access";
 import { activityColors, ActivityIllustration } from "../../activity-look";
 import { calendarHref, readPosition } from "../../calendar-href";
 import { CancelledTag } from "../../cancelled-tag";
 import { LinkPending } from "../../link-pending";
+import { LiveUpdates } from "../../live-updates";
 import { loadActivity, loadGroup, loadMembers, type Activity, type Group } from "../../load";
 import { MemberFace } from "../../member-face";
 import { useDuration } from "../../use-duration";
 import { ManageActivity } from "./manage-activity";
+import { VoteForm } from "./vote-form";
 
 type Props = PageProps<"/[locale]/groups/[groupId]/activities/[activityId]">;
 type Member = Awaited<ReturnType<typeof loadMembers>>[number];
@@ -57,6 +59,7 @@ function ActivityDetails({
 
   return (
     <main className="mx-auto max-w-6xl p-5 pb-12 lg:p-8">
+      <LiveUpdates groupId={group.id} />
       <Link
         href={backHref}
         className="relative inline-flex min-h-11 items-center gap-2 pr-8 font-semibold underline underline-offset-4"
@@ -141,7 +144,7 @@ function ActivityDetails({
             </dl>
           </div>
         </article>
-        <Answers activity={activity} members={members} />
+        <Answers group={group} activity={activity} members={members} />
       </div>
     </main>
   );
@@ -164,14 +167,26 @@ const zones = [
 ] as const;
 
 /** Every Member's face, grouped by answer, with those who have not answered yet. */
-function Answers({ activity, members }: { activity: Activity; members: Member[] }) {
+function Answers({
+  group: { id: groupId, me },
+  activity,
+  members,
+}: {
+  group: Group;
+  activity: Activity;
+  members: Member[];
+}) {
   const t = useTranslations("Activity");
   const answers = new Map(activity.votes.map(({ memberId, answer }) => [memberId, answer]));
   const byAnswer = Map.groupBy(members, ({ id }) => answers.get(id) ?? "none");
+  const voters = allowedVoters(me, activity, members)
+    .map(({ id, name }) => ({ id, name, isMe: id === me.id, answer: answers.get(id) }))
+    .sort((a, b) => Number(b.isMe) - Number(a.isMe));
 
   return (
     <section>
       <h2 className="font-display text-2xl font-extrabold">{t("whoIsComing")}</h2>
+      <VoteForm groupId={groupId} activityId={activity.id} voters={voters} />
       <div className="mt-4 grid gap-3">
         {zones.map(({ answer, colors }) => {
           const group = byAnswer.get(answer) ?? [];

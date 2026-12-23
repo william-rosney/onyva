@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { dayOf, monthOf, weekOf } from "@/lib/calendar";
 import { proposeHref, readPosition } from "../calendar-href";
 import { LinkPending } from "../link-pending";
+import { LiveUpdates } from "../live-updates";
 import { loadActivities, loadGroup } from "../load";
 import { placeOnCalendar } from "./calendar-activity";
 import { EmptyPeriod } from "./empty-period";
@@ -38,6 +39,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
 
   return (
     <main className="mx-auto max-w-7xl pb-12">
+      <LiveUpdates groupId={groupId} />
       <header className="p-5 lg:px-8 lg:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="font-display text-2xl leading-tight font-extrabold text-balance wrap-anywhere lg:text-4xl">

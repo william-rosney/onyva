@@ -2,13 +2,26 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { activities, members, votes, type voteAnswer } from "@/server/db/schema";
 import { activityInGroup } from "./activities";
-import { AccessDenied, isId, requireMembership } from "./membership";
+import { announceChange } from "./live";
+import { AccessDenied, isId, requireMembership, type Membership } from "./membership";
 
 export type VoteAnswer = (typeof voteAnswer.enumValues)[number];
 
 /** The Activity has started or is Cancelled, so its Votes no longer change. */
 export class VotingClosed extends Error {
   override name = "VotingClosed";
+}
+
+/** The Members someone may vote for now, among those of the Group. `castVote` has the last word. */
+export function allowedVoters<Voter extends { id: string; isRepresented: boolean }>(
+  member: Membership["member"],
+  activity: { startsAt: Date; cancelledAt: Date | null },
+  groupMembers: Voter[],
+): Voter[] {
+  if (activity.cancelledAt || activity.startsAt.getTime() <= Date.now()) return [];
+  return groupMembers.filter(
+    ({ id, isRepresented }) => id === member.id || (member.role === "admin" && isRepresented),
+  );
 }
 
 /** Members vote for themselves. An Admin also votes for Represented Members, and nobody else. */
@@ -60,5 +73,6 @@ export async function castVote(
         target: [votes.activityId, votes.memberId],
         set: { answer: vote.answer, updatedAt: sql`now()` },
       });
+    await announceChange(tx, group.id);
   });
 }
