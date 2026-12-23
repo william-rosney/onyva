@@ -1,16 +1,11 @@
-import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { getEnv } from "@/config/env";
 import { Link } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
 import { TryDemoButton } from "./try-demo-button";
 
-export default async function HomePage({ params }: PageProps<"/[locale]">) {
-  const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
-  setRequestLocale(locale);
+export default async function HomePage() {
+  const locale = await getLocale();
   const t = await getTranslations("Home");
   await connection(); // The captcha key is read when the server runs, not when it is built.
   const otherLocale = locale === "fr" ? "en" : "fr";

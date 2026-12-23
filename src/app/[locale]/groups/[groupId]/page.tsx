@@ -1,7 +1,5 @@
-import { hasLocale } from "next-intl";
-import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { routing } from "@/i18n/routing";
 import { AccessDenied, listActivities, readGroup } from "@/server/access";
 import { getSession } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
@@ -23,9 +21,7 @@ async function loadGroup(groupId: string) {
 
 /** A plain list for now. The Calendar replaces it in its own ticket. */
 export default async function GroupPage({ params }: PageProps<"/[locale]/groups/[groupId]">) {
-  const { locale, groupId } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
-  setRequestLocale(locale);
+  const { groupId } = await params;
   const { group, activities } = await loadGroup(groupId);
   const t = await getTranslations("Group");
   const format = await getFormatter();
