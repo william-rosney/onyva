@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTimezone, localTimeOnDay } from "./zoned-time";
+import { instantAt, isTimezone, localTimeOnDay } from "./zoned-time";
 
 describe("localTimeOnDay", () => {
   it("keeps the local time across a daylight saving change", () => {
@@ -17,6 +17,22 @@ describe("localTimeOnDay", () => {
     expect(localTimeOnDay(from, 0, "09:00", "Asia/Tokyo").toISOString()).toBe(
       "2026-06-11T00:00:00.000Z",
     );
+  });
+});
+
+describe("instantAt", () => {
+  it("reads a time on either side of a clock change", () => {
+    expect(instantAt("2027-03-27", "19:30", "Europe/Paris")?.toISOString()).toBe(
+      "2027-03-27T18:30:00.000Z",
+    );
+    expect(instantAt("2027-03-28", "19:30", "Europe/Paris")?.toISOString()).toBe(
+      "2027-03-28T17:30:00.000Z",
+    );
+  });
+
+  it("refuses a time the clocks skip, and accepts one they repeat", () => {
+    expect(instantAt("2027-03-28", "02:30", "Europe/Paris")).toBeNull();
+    expect(instantAt("2027-10-31", "02:30", "Europe/Paris")).not.toBeNull();
   });
 });
 

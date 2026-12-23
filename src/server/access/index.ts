@@ -4,9 +4,17 @@
  * `AccessDenied`. Every rule has an integration test for the allowed and the refused case.
  */
 export {
+  activityInput,
+  allowedChanges,
+  cancelActivity,
+  ChangeClosed,
+  editActivity,
   listActivities,
   proposeActivity,
   readActivity,
+  restoreActivity,
+  StartsInPast,
+  type ActivityChange,
   type ActivityInput,
   type Illustration,
 } from "./activities";

@@ -22,3 +22,10 @@ export const calendarHref = (groupId: string, position: CalendarPosition) =>
 
 export const activityHref = (groupId: string, activityId: string, position: CalendarPosition) =>
   withPosition(`/groups/${groupId}/activities/${activityId}`, position);
+
+/** The form to propose an Activity, prefilled with a date. */
+export const proposeHref = (groupId: string, date: Day) =>
+  withPosition(`/groups/${groupId}/activities/new`, { view: "week", date });
+
+export const editHref = (groupId: string, activityId: string) =>
+  `/groups/${groupId}/activities/${activityId}/edit`;

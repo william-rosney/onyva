@@ -32,7 +32,7 @@ A Member's answer (yes, no or maybe) to whether they are coming to an Activity. 
 _Avoid_: RSVP, participation, poll
 
 **Cancelled**:
-The state of an Activity that will no longer take place but stays visible on the Calendar.
+The state of an Activity that will no longer take place but stays visible on the Calendar. It can be restored until its start time.
 _Avoid_: Deleted, removed
 
 **Represented Member**:

@@ -35,7 +35,8 @@
     "coming": "{count, plural, =0 {Personne pour l''instant} one {# vient} other {# viennent}}",
     "travel": "{duration} de trajet avant",
     "travelKey": "Temps de trajet avant l'activité",
-    "loading": "Ouverture du calendrier…"
+    "loading": "Ouverture du calendrier…",
+    "propose": "Proposer une activité"
   },
   "Activity": {
     "back": "Retour au calendrier",
@@ -56,6 +57,70 @@
       "maybe": "Peut-être",
       "no": "Ne viennent pas",
       "none": "Sans réponse"
+    },
+    "edit": "Modifier",
+    "cancel": "Annuler l'activité",
+    "confirmCancel": "Annuler cette activité ?",
+    "cancelEffect": "Elle reste sur le calendrier, marquée comme annulée, et les votes sont fermés. Vous pourrez la rétablir jusqu'à son heure de début.",
+    "confirm": "Oui, l'annuler",
+    "keep": "Non, la garder",
+    "restore": "Rétablir l'activité",
+    "saving": "Enregistrement…",
+    "nowCancelled": "L'activité est annulée.",
+    "nowRestored": "L'activité est rétablie.",
+    "changeClosed": "Cette activité a changé ou a commencé. Voici son état actuel.",
+    "changeFailed": "Le changement n'a pas pu être enregistré. Réessayez dans un instant."
+  },
+  "ActivityForm": {
+    "proposeTitle": "Proposer une activité",
+    "editTitle": "Modifier l'activité",
+    "title": "Titre",
+    "description": "Description",
+    "date": "Date",
+    "time": "Heure",
+    "timezone": "Dans le fuseau horaire du groupe : {timezone}.",
+    "place": "Lieu",
+    "link": "Lien",
+    "cost": "Coût par personne, en euros",
+    "costHint": "0 si c'est gratuit. Laissez vide si vous ne savez pas.",
+    "travel": "Temps de trajet, en minutes",
+    "optional": "facultatif",
+    "propose": "Proposer",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "leave": "Quitter sans enregistrer",
+    "closed": "Cette activité a commencé ou a été annulée, elle ne peut donc plus être modifiée.",
+    "failed": "L'activité n'a pas pu être enregistrée. Réessayez dans un instant.",
+    "errors": {
+      "titleRequired": "Donnez un titre à l'activité.",
+      "titleTooLong": "Utilisez 120 caractères au maximum.",
+      "descriptionTooLong": "Utilisez 2 000 caractères au maximum.",
+      "dateInvalid": "Choisissez une date.",
+      "datePast": "Choisissez une date qui n'est pas passée.",
+      "timeInvalid": "Choisissez une heure.",
+      "timePast": "Cette heure est déjà passée.",
+      "timeSkipped": "Cette heure n'existe pas à cette date, à cause du changement d'heure. Choisissez-en une autre.",
+      "placeTooLong": "Utilisez 200 caractères au maximum.",
+      "linkInvalid": "Saisissez une adresse web, comme https://example.com.",
+      "costInvalid": "Saisissez un montant, comme 12,50.",
+      "travelInvalid": "Saisissez un nombre entier de minutes, comme 45."
+    }
+  },
+  "Illustration": {
+    "legend": "Illustration",
+    "search": "Rechercher une illustration",
+    "searchHint": "Par exemple : resto, montagne, film",
+    "results": "{count, plural, =0 {Aucune illustration ne correspond. La générale convient à toute activité.} one {# illustration trouvée} other {# illustrations trouvées}}",
+    "names": {
+      "generic": "Générale",
+      "hike": "Randonnée",
+      "games": "Jeux",
+      "meal": "Repas",
+      "climbing": "Escalade",
+      "cinema": "Cinéma",
+      "museum": "Musée",
+      "picnic": "Pique-nique",
+      "concert": "Concert"
     }
   },
   "Error": {

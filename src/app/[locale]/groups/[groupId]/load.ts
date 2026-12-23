@@ -11,10 +11,10 @@ import {
 import { getSession } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 
-const getUserId = cache(async () => (await getSession())?.user.id ?? notFound());
+export const getUserId = cache(async () => (await getSession())?.user.id ?? notFound());
 
 /** Whatever the caller may not see looks like it does not exist. */
-async function orNotFound<T>(reading: Promise<T>): Promise<T> {
+export async function orNotFound<T>(reading: Promise<T>): Promise<T> {
   try {
     return await reading;
   } catch (error) {

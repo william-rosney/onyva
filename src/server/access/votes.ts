@@ -36,25 +36,29 @@ export async function castVote(
     if (!represented) throw new AccessDenied();
   }
 
-  const [activity] = await db
-    .select({
-      isOpen: sql<boolean>`${activities.startsAt} > now() and ${activities.cancelledAt} is null`,
-    })
-    .from(activities)
-    .where(activityInGroup(group.id, vote.activityId));
-  if (!activity) throw new AccessDenied();
-  if (!activity.isOpen) throw new VotingClosed();
+  await db.transaction(async (tx) => {
+    // The lock keeps the Activity from being Cancelled between this check and the Vote.
+    const [activity] = await tx
+      .select({
+        isOpen: sql<boolean>`${activities.startsAt} > now() and ${activities.cancelledAt} is null`,
+      })
+      .from(activities)
+      .where(activityInGroup(group.id, vote.activityId))
+      .for("share");
+    if (!activity) throw new AccessDenied();
+    if (!activity.isOpen) throw new VotingClosed();
 
-  await db
-    .insert(votes)
-    .values({
-      groupId: group.id,
-      activityId: vote.activityId,
-      memberId: vote.memberId,
-      answer: vote.answer,
-    })
-    .onConflictDoUpdate({
-      target: [votes.activityId, votes.memberId],
-      set: { answer: vote.answer, updatedAt: sql`now()` },
-    });
+    await tx
+      .insert(votes)
+      .values({
+        groupId: group.id,
+        activityId: vote.activityId,
+        memberId: vote.memberId,
+        answer: vote.answer,
+      })
+      .onConflictDoUpdate({
+        target: [votes.activityId, votes.memberId],
+        set: { answer: vote.answer, updatedAt: sql`now()` },
+      });
+  });
 }

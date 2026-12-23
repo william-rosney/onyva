@@ -3,6 +3,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { dayOf } from "@/lib/calendar";
+import { allowedChanges } from "@/server/access";
 import { activityColors, ActivityIllustration } from "../../activity-look";
 import { calendarHref, readPosition } from "../../calendar-href";
 import { CancelledTag } from "../../cancelled-tag";
@@ -10,6 +11,7 @@ import { LinkPending } from "../../link-pending";
 import { loadActivity, loadGroup, loadMembers, type Activity, type Group } from "../../load";
 import { MemberFace } from "../../member-face";
 import { useDuration } from "../../use-duration";
+import { ManageActivity } from "./manage-activity";
 
 type Props = PageProps<"/[locale]/groups/[groupId]/activities/[activityId]">;
 type Member = Awaited<ReturnType<typeof loadMembers>>[number];
@@ -62,7 +64,12 @@ function ActivityDetails({
         <span aria-hidden="true">←</span> {t("back")}
         <LinkPending />
       </Link>
-      <div className="mt-3 grid items-start gap-6 lg:grid-cols-2">
+      <ManageActivity
+        groupId={group.id}
+        activityId={activity.id}
+        changes={allowedChanges(group.me, activity)}
+      />
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
         <article className={`overflow-hidden rounded-2xl ${activityColors(activity)}`}>
           <ActivityIllustration activity={activity} />
           <div className="p-5 lg:p-8">

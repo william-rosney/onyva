@@ -35,7 +35,8 @@
     "coming": "{count, plural, =0 {Nobody yet} other {# coming}}",
     "travel": "{duration} of travel before",
     "travelKey": "Travel time before the activity",
-    "loading": "Opening the calendar…"
+    "loading": "Opening the calendar…",
+    "propose": "Propose an activity"
   },
   "Activity": {
     "back": "Back to the calendar",
@@ -56,6 +57,70 @@
       "maybe": "Maybe",
       "no": "Not coming",
       "none": "No answer yet"
+    },
+    "edit": "Edit",
+    "cancel": "Cancel the activity",
+    "confirmCancel": "Cancel this activity?",
+    "cancelEffect": "It stays on the calendar, marked as cancelled, and votes are closed. You can restore it until its start time.",
+    "confirm": "Yes, cancel it",
+    "keep": "No, keep it",
+    "restore": "Restore the activity",
+    "saving": "Saving…",
+    "nowCancelled": "The activity is cancelled.",
+    "nowRestored": "The activity is back on.",
+    "changeClosed": "This activity has changed or has started. Here is its current state.",
+    "changeFailed": "The change could not be saved. Try again in a moment."
+  },
+  "ActivityForm": {
+    "proposeTitle": "Propose an activity",
+    "editTitle": "Edit the activity",
+    "title": "Title",
+    "description": "Description",
+    "date": "Date",
+    "time": "Time",
+    "timezone": "In the group's timezone: {timezone}.",
+    "place": "Place",
+    "link": "Link",
+    "cost": "Cost per person, in euros",
+    "costHint": "0 if it is free. Leave empty if you do not know.",
+    "travel": "Travel time, in minutes",
+    "optional": "optional",
+    "propose": "Propose",
+    "save": "Save",
+    "saving": "Saving…",
+    "leave": "Leave without saving",
+    "closed": "This activity has started or was cancelled, so it can no longer be edited.",
+    "failed": "The activity could not be saved. Try again in a moment.",
+    "errors": {
+      "titleRequired": "Give the activity a title.",
+      "titleTooLong": "Use 120 characters at most.",
+      "descriptionTooLong": "Use 2,000 characters at most.",
+      "dateInvalid": "Choose a date.",
+      "datePast": "Choose a date that is not in the past.",
+      "timeInvalid": "Choose a time.",
+      "timePast": "This time has already passed.",
+      "timeSkipped": "This time does not exist on that date, because the clocks change. Choose another one.",
+      "placeTooLong": "Use 200 characters at most.",
+      "linkInvalid": "Enter a web address, such as https://example.com.",
+      "costInvalid": "Enter an amount, such as 12.50.",
+      "travelInvalid": "Enter a whole number of minutes, such as 45."
+    }
+  },
+  "Illustration": {
+    "legend": "Illustration",
+    "search": "Search for an illustration",
+    "searchHint": "For example: restaurant, mountain, film",
+    "results": "{count, plural, =0 {No illustration matches. The general one suits any activity.} one {# illustration found} other {# illustrations found}}",
+    "names": {
+      "generic": "General",
+      "hike": "Hike",
+      "games": "Games",
+      "meal": "Meal",
+      "climbing": "Climbing",
+      "cinema": "Cinema",
+      "museum": "Museum",
+      "picnic": "Picnic",
+      "concert": "Concert"
     }
   },
   "Error": {
