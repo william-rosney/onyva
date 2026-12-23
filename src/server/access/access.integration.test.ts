@@ -4,14 +4,20 @@ import { createDb } from "@/server/db/client";
 import { activities, groups, members, sessions, users, votes } from "@/server/db/schema";
 import {
   AccessDenied,
+  allowedChanges,
+  cancelActivity,
   castVote,
+  ChangeClosed,
   deleteExpiredDemos,
+  editActivity,
   listActivities,
   listMembers,
   openDemoGroup,
   proposeActivity,
   readActivity,
   readGroup,
+  restoreActivity,
+  StartsInPast,
   VotingClosed,
 } from ".";
 
@@ -68,6 +74,12 @@ const operations = {
     readActivity(db, userId, groupId, other.activityId),
   proposeActivity: (userId: string, groupId: string) =>
     proposeActivity(db, userId, groupId, dinner),
+  editActivity: (userId: string, groupId: string) =>
+    editActivity(db, userId, groupId, other.activityId, dinner),
+  cancelActivity: (userId: string, groupId: string) =>
+    cancelActivity(db, userId, groupId, other.activityId),
+  restoreActivity: (userId: string, groupId: string) =>
+    restoreActivity(db, userId, groupId, other.activityId),
   castVote: (userId: string, groupId: string) =>
     castVote(db, userId, groupId, {
       activityId: other.activityId,
@@ -124,6 +136,7 @@ describe("reading one Activity", () => {
       link: "https://example.com/",
       costCents: 3200,
       travelMinutes: 40,
+      illustration: "concert" as const,
     };
     const { id } = await proposeActivity(db, group.memberUser, group.groupId, details);
     await castVote(db, group.memberUser, group.groupId, {
@@ -134,7 +147,6 @@ describe("reading one Activity", () => {
     expect(await readActivity(db, group.adminUser, group.groupId, id)).toEqual({
       ...details,
       id,
-      illustration: "generic",
       cancelledAt: null,
       proposedBy: { id: group.member, name: "Someone" },
       votes: [{ memberId: group.member, answer: "maybe" }],
@@ -159,6 +171,141 @@ describe("proposing an Activity", () => {
   it("refuses a link that could run code", async () => {
     const input = { ...dinner, link: "javascript:alert(1)" };
     await expect(proposeActivity(db, own.memberUser, own.groupId, input)).rejects.toThrow();
+  });
+});
+
+describe("managing an Activity", () => {
+  const read = (group: typeof own) =>
+    readActivity(db, group.adminUser, group.groupId, group.activityId);
+  const start = (group: typeof own) =>
+    db
+      .update(activities)
+      .set({ startsAt: inHours(-1) })
+      .where(eq(activities.id, group.activityId));
+  const changes = {
+    edit: (userId: string, groupId: string, activityId: string) =>
+      editActivity(db, userId, groupId, activityId, { ...dinner, title: "Late dinner" }),
+    cancel: (userId: string, groupId: string, activityId: string) =>
+      cancelActivity(db, userId, groupId, activityId),
+    restore: (userId: string, groupId: string, activityId: string) =>
+      restoreActivity(db, userId, groupId, activityId),
+  };
+
+  it.each(["memberUser", "adminUser"] as const)(
+    "lets its author and an Admin edit, cancel and restore it (%s)",
+    async (caller) => {
+      const group = await createGroup(); // Its Activity is proposed by the Member.
+      const args = [group[caller], group.groupId, group.activityId] as const;
+      await changes.edit(...args);
+      expect(await read(group)).toMatchObject({
+        title: "Late dinner",
+        proposedBy: { id: group.member },
+      });
+      await changes.cancel(...args);
+      expect((await read(group)).cancelledAt).toBeInstanceOf(Date);
+      await changes.restore(...args);
+      expect((await read(group)).cancelledAt).toBeNull();
+    },
+  );
+
+  it.each(Object.entries(changes))("refuses another Member (%s)", async (change, run) => {
+    const group = await createGroup();
+    if (change === "restore") {
+      await changes.cancel(group.adminUser, group.groupId, group.activityId);
+    }
+    const before = await contentsOf(group.groupId);
+    const stranger = await createUser();
+    await createMember(group.groupId, { userId: stranger });
+    await expect(run(stranger, group.groupId, group.activityId)).rejects.toThrow(AccessDenied);
+    expect((await contentsOf(group.groupId)).activities).toEqual(before.activities);
+  });
+
+  it.each(Object.entries(changes))(
+    "refuses an Activity of another Group, and an unknown one (%s)",
+    async (_change, run) => {
+      const before = await contentsOf(other.groupId);
+      for (const id of [other.activityId, crypto.randomUUID(), "not-an-id"]) {
+        await expect(run(own.adminUser, own.groupId, id)).rejects.toThrow(AccessDenied);
+      }
+      expect(await contentsOf(other.groupId)).toEqual(before);
+    },
+  );
+
+  it.each(Object.entries(changes))("is over once it has started (%s)", async (change, run) => {
+    const group = await createGroup();
+    if (change === "restore") {
+      await changes.cancel(group.adminUser, group.groupId, group.activityId);
+    }
+    await start(group);
+    const late = run(group.adminUser, group.groupId, group.activityId);
+    await expect(late).rejects.toThrow(ChangeClosed);
+  });
+
+  it("only allows restoring a Cancelled Activity, and only that one", async () => {
+    const group = await createGroup();
+    const args = [group.memberUser, group.groupId, group.activityId] as const;
+    await expect(changes.restore(...args)).rejects.toThrow(ChangeClosed);
+    await changes.cancel(...args);
+    await expect(changes.edit(...args)).rejects.toThrow(ChangeClosed);
+    await expect(changes.cancel(...args)).rejects.toThrow(ChangeClosed);
+  });
+
+  it("clears the details left empty, and keeps the Votes", async () => {
+    const group = await createGroup();
+    const args = [group.memberUser, group.groupId, group.activityId] as const;
+    await editActivity(db, ...args, { ...dinner, place: "Home", costCents: 500, travelMinutes: 5 });
+    await castVote(db, group.memberUser, group.groupId, {
+      activityId: group.activityId,
+      memberId: group.member,
+      answer: "yes",
+    });
+    await editActivity(db, ...args, { ...dinner, startsAt: inHours(96), place: "" });
+    expect(await read(group)).toMatchObject({
+      place: null,
+      costCents: null,
+      travelMinutes: null,
+      votes: [{ memberId: group.member, answer: "yes" }],
+    });
+  });
+
+  it("closes the Votes when cancelled, keeps them, and opens them again when restored", async () => {
+    const group = await createGroup();
+    const args = [group.memberUser, group.groupId, group.activityId] as const;
+    const vote = (answer: "yes" | "no") =>
+      castVote(db, group.memberUser, group.groupId, {
+        activityId: group.activityId,
+        memberId: group.member,
+        answer,
+      });
+    await vote("yes");
+    await cancelActivity(db, ...args);
+    await expect(vote("no")).rejects.toThrow(VotingClosed);
+    const list = await listActivities(db, group.memberUser, group.groupId);
+    expect(list).toMatchObject([{ id: group.activityId, votes: [{ answer: "yes" }] }]);
+    await restoreActivity(db, ...args);
+    await vote("no");
+    expect((await read(group)).votes).toMatchObject([{ answer: "no" }]);
+  });
+
+  it("refuses a date in the past", async () => {
+    const group = await createGroup();
+    const past = { ...dinner, startsAt: inHours(-1) };
+    await expect(proposeActivity(db, group.memberUser, group.groupId, past)).rejects.toThrow(
+      StartsInPast,
+    );
+    await expect(
+      editActivity(db, group.memberUser, group.groupId, group.activityId, past),
+    ).rejects.toThrow(StartsInPast);
+  });
+
+  it("offers each Member only what the server accepts from them", () => {
+    const activity = { proposedBy: { id: "author" }, startsAt: inHours(1), cancelledAt: null };
+    const author = { id: "author", role: "member" } as const;
+    expect(allowedChanges(author, activity)).toEqual(["edit", "cancel"]);
+    expect(allowedChanges({ id: "x", role: "admin" }, activity)).toEqual(["edit", "cancel"]);
+    expect(allowedChanges({ id: "x", role: "member" }, activity)).toEqual([]);
+    expect(allowedChanges(author, { ...activity, cancelledAt: new Date() })).toEqual(["restore"]);
+    expect(allowedChanges(author, { ...activity, startsAt: inHours(-1) })).toEqual([]);
   });
 });
 
@@ -200,10 +347,11 @@ describe("voting", () => {
 
   it("is closed once the Activity has started or is Cancelled", async () => {
     const group = await createGroup();
-    const started = await proposeActivity(db, group.memberUser, group.groupId, {
-      ...dinner,
-      startsAt: inHours(-1),
-    });
+    const started = await proposeActivity(db, group.memberUser, group.groupId, dinner);
+    await db
+      .update(activities)
+      .set({ startsAt: inHours(-1) })
+      .where(eq(activities.id, started.id));
     await expect(vote(group, group.memberUser, group.member, started.id)).rejects.toThrow(
       VotingClosed,
     );

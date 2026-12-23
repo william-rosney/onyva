@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { dayOf, monthOf, weekOf } from "@/lib/calendar";
-import { readPosition } from "../calendar-href";
+import { proposeHref, readPosition } from "../calendar-href";
+import { LinkPending } from "../link-pending";
 import { loadActivities, loadGroup } from "../load";
 import { placeOnCalendar } from "./calendar-activity";
 import { EmptyPeriod } from "./empty-period";
@@ -37,9 +39,18 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto max-w-7xl pb-12">
       <header className="p-5 lg:px-8 lg:pt-8">
-        <h1 className="font-display text-2xl leading-tight font-extrabold text-balance wrap-anywhere lg:text-4xl">
-          {group.name}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-display text-2xl leading-tight font-extrabold text-balance wrap-anywhere lg:text-4xl">
+            {group.name}
+          </h1>
+          <Link
+            href={proposeHref(groupId, day)}
+            className="bg-ink relative inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white"
+          >
+            {t("propose")}
+            <LinkPending />
+          </Link>
+        </div>
         {group.expiresAt && <p className="bg-sun mt-4 rounded-lg p-3 text-sm">{t("demoNotice")}</p>}
       </header>
 

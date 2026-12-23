@@ -185,6 +185,8 @@ const looks: Record<Illustration, Look> = {
   },
 };
 
+export const illustrations = Object.keys(looks) as Illustration[];
+
 type Pictured = Pick<Activity, "illustration" | "cancelledAt">;
 
 /** Background and text colours. A Cancelled Activity loses its own. */

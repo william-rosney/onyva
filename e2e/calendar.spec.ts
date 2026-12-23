@@ -1,40 +1,16 @@
-import AxeBuilder from "@axe-core/playwright";
-import { loadEnvConfig } from "@next/env";
-import { expect, test as base, type Page, type Request } from "@playwright/test";
-import postgres from "postgres";
+import { expect, type Page, type Request } from "@playwright/test";
 import { addDays, addMonths, dayOf } from "../src/lib/calendar";
+import { expectAccessible } from "./accessible";
 import { groupIdOf, openDemo } from "./open-demo";
+import { test } from "./test";
 
 const TIMEZONE = "Europe/Paris";
 const inDays = (count: number) => addDays(dayOf(new Date(), TIMEZONE), count);
 
-/** Prepares situations the interface cannot create yet, each in the test's own Demo Group. */
-const test = base.extend<object, { sql: postgres.Sql }>({
-  sql: [
-    async ({}, use) => {
-      loadEnvConfig(process.cwd());
-      const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
-      await use(sql);
-      await sql.end();
-    },
-    { scope: "worker" },
-  ],
-});
 test.use({ timezoneId: TIMEZONE });
 
 const isMobile = () => test.info().project.name === "mobile";
 const activityLink = (page: Page, name: string) => page.getByRole("link", { name });
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
-}
 
 test("a phone lists the week by day under a week strip", async ({ page }) => {
   test.skip(!isMobile());

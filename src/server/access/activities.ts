@@ -1,8 +1,8 @@
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db/client";
-import { activities, members, votes, type activityIllustration } from "@/server/db/schema";
-import { AccessDenied, isId, requireMembership } from "./membership";
+import { activities, activityIllustration, members, votes } from "@/server/db/schema";
+import { AccessDenied, isId, requireMembership, type Membership } from "./membership";
 
 export type Illustration = (typeof activityIllustration.enumValues)[number];
 
@@ -84,9 +84,35 @@ export const activityInput = z.object({
     .optional(),
   costCents: z.int().min(0).max(MAX_INTEGER).optional(),
   travelMinutes: z.int().min(0).max(MAX_INTEGER).optional(),
+  illustration: z.enum(activityIllustration.enumValues).default("generic"),
 });
 
 export type ActivityInput = z.input<typeof activityInput>;
+
+/** An Activity cannot be proposed in the past, or moved there. */
+export class StartsInPast extends Error {
+  override name = "StartsInPast";
+}
+
+/** The Activity has started, or was just Cancelled or restored, so this change is too late. */
+export class ChangeClosed extends Error {
+  override name = "ChangeClosed";
+}
+
+/** The columns for an input. What was left empty is null, so that editing can clear it. */
+function toColumns(input: ActivityInput) {
+  const { description, place, link, costCents, travelMinutes, ...rest } =
+    activityInput.parse(input);
+  if (rest.startsAt.getTime() <= Date.now()) throw new StartsInPast();
+  return {
+    ...rest,
+    description: description || null,
+    place: place || null,
+    link: link ?? null,
+    costCents: costCents ?? null,
+    travelMinutes: travelMinutes ?? null,
+  };
+}
 
 /** Any Member can propose an Activity, always in their own name. */
 export async function proposeActivity(
@@ -98,10 +124,77 @@ export async function proposeActivity(
   const { group, member } = await requireMembership(db, userId, groupId);
   const [activity] = await db
     .insert(activities)
-    .values({ ...activityInput.parse(input), groupId: group.id, proposedBy: member.id })
+    .values({ ...toColumns(input), groupId: group.id, proposedBy: member.id })
     .returning({ id: activities.id });
   return activity!;
 }
+
+export type ActivityChange = "edit" | "cancel" | "restore";
+
+type ChangeableActivity = { proposedBy: { id: string }; startsAt: Date; cancelledAt: Date | null };
+
+const isManager = (member: Membership["member"], activity: ChangeableActivity) =>
+  member.role === "admin" || member.id === activity.proposedBy.id;
+
+/**
+ * What a Member may do to an Activity now. Its author and the Admins manage it until it starts.
+ * A Cancelled Activity can only be restored.
+ */
+export function allowedChanges(
+  member: Membership["member"],
+  activity: ChangeableActivity,
+): ActivityChange[] {
+  if (!isManager(member, activity) || activity.startsAt.getTime() <= Date.now()) return [];
+  return activity.cancelledAt ? ["restore"] : ["edit", "cancel"];
+}
+
+async function changeActivity(
+  db: Database,
+  userId: string,
+  groupId: string,
+  activityId: string,
+  change: ActivityChange,
+  columns: () => Partial<typeof activities.$inferInsert>,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const { group, member } = await requireMembership(tx, userId, groupId);
+    if (!isId(activityId)) throw new AccessDenied();
+    // The lock makes simultaneous changes and Votes wait for each other.
+    const [activity] = await tx
+      .select({
+        proposedBy: { id: activities.proposedBy },
+        startsAt: activities.startsAt,
+        cancelledAt: activities.cancelledAt,
+      })
+      .from(activities)
+      .where(activityInGroup(group.id, activityId))
+      .for("update");
+    if (!activity || !isManager(member, activity)) throw new AccessDenied();
+    if (!allowedChanges(member, activity).includes(change)) throw new ChangeClosed();
+    await tx.update(activities).set(columns()).where(activityInGroup(group.id, activityId));
+  });
+}
+
+/** Replaces all the details of an Activity. Its Votes are kept, even when the date changes. */
+export const editActivity = (
+  db: Database,
+  userId: string,
+  groupId: string,
+  activityId: string,
+  input: ActivityInput,
+) => changeActivity(db, userId, groupId, activityId, "edit", () => toColumns(input));
+
+/** The Activity stays on the Calendar with its Votes, which no longer change. */
+export const cancelActivity = (db: Database, userId: string, groupId: string, activityId: string) =>
+  changeActivity(db, userId, groupId, activityId, "cancel", () => ({ cancelledAt: new Date() }));
+
+/** Undoes a cancellation. The Votes are open again. */
+export const restoreActivity = (
+  db: Database,
+  userId: string,
+  groupId: string,
+  activityId: string,
+) => changeActivity(db, userId, groupId, activityId, "restore", () => ({ cancelledAt: null }));
 
 /** Finds an Activity only if it belongs to the Group. */
 export function activityInGroup(groupId: string, activityId: string) {

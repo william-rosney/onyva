@@ -26,6 +26,11 @@ export function minuteOfDay(instant: Date, timezone: string): number {
   return (wallClock(instant.getTime(), timezone) / MINUTE) % (24 * 60);
 }
 
+/** The time an instant falls on in a timezone, "HH:MM". */
+export function timeOf(instant: Date, timezone: string): string {
+  return new Date(wallClock(instant.getTime(), timezone)).toISOString().slice(11, 16);
+}
+
 export function addDays(day: Day, count: number): Day {
   const date = dayToUtc(day);
   date.setUTCDate(date.getUTCDate() + count);
