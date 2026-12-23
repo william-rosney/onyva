@@ -1,9 +1,29 @@
 import { z } from "zod";
 
-const envSchema = z.object({
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  APP_URL: z.url({ protocol: /^https?$/ }),
-});
+const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
+
+const envSchema = z
+  .object({
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    APP_URL: z.url({ protocol: /^https?$/ }),
+    /** Signs the session cookies. */
+    AUTH_SECRET: z.string().min(32),
+    TURNSTILE_SITE_KEY: z.string().min(1),
+    TURNSTILE_SECRET_KEY: z.string().min(1),
+    /** Header holding the visitor's address. The proxy must overwrite what the visitor sends. */
+    CLIENT_IP_HEADER: z.string().min(1).default("x-forwarded-for"),
+  })
+  .superRefine((env, ctx) => {
+    // Cloudflare's public test keys accept everyone, which would silently disable the captcha.
+    const isTestKey = /^[123]x0{10}/.test(env.TURNSTILE_SECRET_KEY);
+    if (isTestKey && !LOCAL_HOSTS.includes(new URL(env.APP_URL).hostname)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["TURNSTILE_SECRET_KEY"],
+        message: "a test key is only allowed on localhost",
+      });
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

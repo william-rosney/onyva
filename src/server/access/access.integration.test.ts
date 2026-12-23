@@ -1,0 +1,277 @@
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { createDb } from "@/server/db/client";
+import { activities, groups, members, sessions, users, votes } from "@/server/db/schema";
+import {
+  AccessDenied,
+  castVote,
+  deleteExpiredDemos,
+  listActivities,
+  listMembers,
+  openDemoGroup,
+  proposeActivity,
+  readGroup,
+  VotingClosed,
+} from ".";
+
+const db = createDb(inject("databaseUrl"));
+afterAll(() => db.$client.end());
+
+const HOUR = 60 * 60 * 1000;
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR);
+const dinner = { title: "Dinner", startsAt: inHours(48) };
+
+async function createUser(values: Partial<typeof users.$inferInsert> = {}) {
+  const email = `${crypto.randomUUID()}@example.com`;
+  const [user] = await db
+    .insert(users)
+    .values({ name: "Someone", email, ...values })
+    .returning();
+  return user!.id;
+}
+
+async function createMember(groupId: string, values: Partial<typeof members.$inferInsert> = {}) {
+  const [member] = await db
+    .insert(members)
+    .values({ groupId, name: "Someone", ...values })
+    .returning();
+  return member!.id;
+}
+
+/** A Group with an Admin, a Member, a Represented Member and one Activity to come. */
+async function createGroup() {
+  const [group] = await db
+    .insert(groups)
+    .values({ name: "Cousins", timezone: "Europe/Paris" })
+    .returning();
+  const groupId = group!.id;
+  const [adminUser, memberUser] = [await createUser(), await createUser()];
+  const admin = await createMember(groupId, { userId: adminUser, role: "admin" });
+  const member = await createMember(groupId, { userId: memberUser });
+  const represented = await createMember(groupId, { isRepresented: true });
+  const { id: activityId } = await proposeActivity(db, memberUser, groupId, dinner);
+  return { groupId, adminUser, memberUser, admin, member, represented, activityId };
+}
+
+let own: Awaited<ReturnType<typeof createGroup>>;
+let other: Awaited<ReturnType<typeof createGroup>>;
+beforeAll(async () => {
+  [own, other] = await Promise.all([createGroup(), createGroup()]);
+});
+
+const operations = {
+  readGroup: (userId: string, groupId: string) => readGroup(db, userId, groupId),
+  listMembers: (userId: string, groupId: string) => listMembers(db, userId, groupId),
+  listActivities: (userId: string, groupId: string) => listActivities(db, userId, groupId),
+  proposeActivity: (userId: string, groupId: string) =>
+    proposeActivity(db, userId, groupId, dinner),
+  castVote: (userId: string, groupId: string) =>
+    castVote(db, userId, groupId, {
+      activityId: other.activityId,
+      memberId: other.member,
+      answer: "yes",
+    }),
+};
+
+async function contentsOf(groupId: string) {
+  return {
+    members: await db.select().from(members).where(eq(members.groupId, groupId)),
+    activities: await db.select().from(activities).where(eq(activities.groupId, groupId)),
+    votes: await db.select().from(votes).where(eq(votes.groupId, groupId)),
+  };
+}
+
+describe("belonging to a Group", () => {
+  it.each(Object.entries(operations))("%s refuses a non-Member", async (_name, run) => {
+    const before = await contentsOf(other.groupId);
+    const callers = [own.adminUser, await createUser(), crypto.randomUUID()];
+    for (const caller of callers) {
+      await expect(run(caller, other.groupId)).rejects.toThrow(AccessDenied);
+    }
+    expect(await contentsOf(other.groupId)).toEqual(before);
+  });
+
+  it.each(Object.entries(operations))("%s refuses an unknown Group", async (_name, run) => {
+    for (const groupId of [crypto.randomUUID(), "not-an-id"]) {
+      await expect(run(own.adminUser, groupId)).rejects.toThrow(AccessDenied);
+    }
+  });
+
+  it("lets a Member read their own Group, and only that one", async () => {
+    expect(await readGroup(db, own.memberUser, own.groupId)).toMatchObject({
+      id: own.groupId,
+      timezone: "Europe/Paris",
+      me: { id: own.member, role: "member" },
+    });
+    const memberIds = (await listMembers(db, own.memberUser, own.groupId)).map(({ id }) => id);
+    expect(memberIds.sort()).toEqual([own.admin, own.member, own.represented].sort());
+    const list = await listActivities(db, own.memberUser, own.groupId);
+    expect(list.map(({ id }) => id)).toEqual([own.activityId]);
+  });
+});
+
+describe("proposing an Activity", () => {
+  it("records the caller as the one who proposes", async () => {
+    const group = await createGroup();
+    const { id } = await proposeActivity(db, group.adminUser, group.groupId, dinner);
+    const list = await listActivities(db, group.memberUser, group.groupId);
+    expect(list.find((activity) => activity.id === id)?.proposedBy.id).toBe(group.admin);
+  });
+
+  it("refuses a link that could run code", async () => {
+    const input = { ...dinner, link: "javascript:alert(1)" };
+    await expect(proposeActivity(db, own.memberUser, own.groupId, input)).rejects.toThrow();
+  });
+});
+
+describe("voting", () => {
+  const vote = (
+    group: typeof own,
+    userId: string,
+    memberId: string,
+    activityId = group.activityId,
+    answer: "yes" | "no" = "yes",
+  ) => castVote(db, userId, group.groupId, { activityId, memberId, answer });
+
+  it("lets a Member vote, then change their mind", async () => {
+    const group = await createGroup();
+    await vote(group, group.memberUser, group.member);
+    await vote(group, group.memberUser, group.member, group.activityId, "no");
+    const [activity] = await listActivities(db, group.memberUser, group.groupId);
+    expect(activity?.votes).toEqual([{ memberId: group.member, answer: "no" }]);
+  });
+
+  it("lets an Admin vote for a Represented Member", async () => {
+    await expect(vote(own, own.adminUser, own.represented)).resolves.toBeUndefined();
+  });
+
+  it("refuses an Admin voting for a Member who has an account", async () => {
+    await expect(vote(own, own.adminUser, own.member)).rejects.toThrow(AccessDenied);
+  });
+
+  it("refuses a Member voting for anyone else", async () => {
+    await expect(vote(own, own.memberUser, own.represented)).rejects.toThrow(AccessDenied);
+    await expect(vote(own, own.memberUser, own.admin)).rejects.toThrow(AccessDenied);
+  });
+
+  it("refuses an Activity or a Represented Member of another Group", async () => {
+    const wrongActivity = vote(own, own.memberUser, own.member, other.activityId);
+    await expect(wrongActivity).rejects.toThrow(AccessDenied);
+    await expect(vote(own, own.adminUser, other.represented)).rejects.toThrow(AccessDenied);
+  });
+
+  it("is closed once the Activity has started or is Cancelled", async () => {
+    const group = await createGroup();
+    const started = await proposeActivity(db, group.memberUser, group.groupId, {
+      ...dinner,
+      startsAt: inHours(-1),
+    });
+    await expect(vote(group, group.memberUser, group.member, started.id)).rejects.toThrow(
+      VotingClosed,
+    );
+    await db
+      .update(activities)
+      .set({ cancelledAt: new Date() })
+      .where(eq(activities.id, group.activityId));
+    await expect(vote(group, group.memberUser, group.member)).rejects.toThrow(VotingClosed);
+  });
+});
+
+describe("Demo Groups", () => {
+  const options = { locale: "en", timezone: "Asia/Tokyo" } as const;
+
+  async function openDemo(sessionExpiresAt = inHours(24)) {
+    const userId = await createUser({ isAnonymous: true });
+    const { groupId } = await openDemoGroup(db, { userId, sessionExpiresAt }, options);
+    return { userId, groupId };
+  }
+
+  it("is prefilled around today, with the visitor as Admin", async () => {
+    const { userId, groupId } = await openDemo();
+    expect(await readGroup(db, userId, groupId)).toMatchObject({
+      timezone: "Asia/Tokyo",
+      me: { role: "admin" },
+    });
+    expect((await listMembers(db, userId, groupId)).length).toBeGreaterThan(3);
+
+    const list = await listActivities(db, userId, groupId);
+    const starts = list.map(({ startsAt }) => startsAt.getTime());
+    expect(Math.min(...starts)).toBeLessThan(Date.now());
+    expect(Math.max(...starts)).toBeGreaterThan(Date.now());
+    expect(Math.max(...starts.map((s) => Math.abs(s - Date.now())))).toBeLessThan(15 * 24 * HOUR);
+    expect(list.some(({ cancelledAt }) => cancelledAt)).toBe(true);
+    expect(list.every(({ votes }) => votes.length > 0)).toBe(true);
+  });
+
+  it("gives one visitor one Demo Group, even when asked twice at once", async () => {
+    const userId = await createUser({ isAnonymous: true });
+    const visitor = { userId, sessionExpiresAt: inHours(24) };
+    const opened = await Promise.all([1, 2, 3].map(() => openDemoGroup(db, visitor, options)));
+    expect(new Set(opened.map(({ groupId }) => groupId)).size).toBe(1);
+  });
+
+  it("keeps two visitors apart", async () => {
+    const [first, second] = [await openDemo(), await openDemo()];
+    expect(first.groupId).not.toBe(second.groupId);
+    for (const run of Object.values(operations)) {
+      await expect(run(first.userId, second.groupId)).rejects.toThrow(AccessDenied);
+      await expect(run(second.userId, first.groupId)).rejects.toThrow(AccessDenied);
+    }
+  });
+
+  it("is refused to someone with an account", async () => {
+    const visitor = { userId: await createUser(), sessionExpiresAt: inHours(24) };
+    await expect(openDemoGroup(db, visitor, options)).rejects.toThrow(AccessDenied);
+  });
+
+  it("is refused to its own visitor once expired, even before it is deleted", async () => {
+    const { userId, groupId } = await openDemo(inHours(-1));
+    for (const run of Object.values(operations)) {
+      await expect(run(userId, groupId)).rejects.toThrow(AccessDenied);
+    }
+  });
+
+  it("is deleted after 24 hours with its session, and nothing else is", async () => {
+    const [old, recent] = [await openDemo(), await openDemo()];
+    const oldAccount = await createUser({ createdAt: inHours(-48) });
+    for (const { userId } of [old, recent]) {
+      const token = crypto.randomUUID();
+      await db.insert(sessions).values({ userId, token, expiresAt: inHours(24) });
+    }
+    await db
+      .update(users)
+      .set({ createdAt: inHours(-24.1) })
+      .where(eq(users.id, old.userId));
+    await db
+      .update(users)
+      .set({ createdAt: inHours(-23.9) })
+      .where(eq(users.id, recent.userId));
+
+    expect(await deleteExpiredDemos(db)).toBe(1);
+
+    const left = (table: typeof sessions | typeof members, userId: string) =>
+      db.$count(table, eq(table.userId, userId));
+    expect(await db.$count(users, eq(users.id, old.userId))).toBe(0);
+    expect(await left(sessions, old.userId)).toBe(0);
+    expect(await db.$count(groups, eq(groups.id, old.groupId))).toBe(0);
+    expect(await contentsOf(old.groupId)).toEqual({ members: [], activities: [], votes: [] });
+
+    expect(await left(sessions, recent.userId)).toBe(1);
+    expect((await listActivities(db, recent.userId, recent.groupId)).length).toBeGreaterThan(0);
+    expect(await db.$count(users, eq(users.id, oldAccount))).toBe(1);
+  });
+});
+
+describe("the database itself", () => {
+  it("refuses a Vote that mixes two Groups", async () => {
+    const mixed = db.insert(votes).values({
+      groupId: own.groupId,
+      activityId: other.activityId,
+      memberId: own.member,
+      answer: "yes",
+    });
+    await expect(mixed).rejects.toThrow();
+    const found = and(eq(votes.activityId, other.activityId), eq(votes.memberId, own.member));
+    expect(await db.$count(votes, found)).toBe(0);
+  });
+});

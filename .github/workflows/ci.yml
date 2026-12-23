@@ -34,6 +34,10 @@ jobs:
     env:
       DATABASE_URL: postgres://onyva:onyva@localhost:5433/onyva
       APP_URL: http://localhost:3100
+      AUTH_SECRET: ci-only-secret-of-at-least-32-characters
+      # Cloudflare's public test keys: https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+      TURNSTILE_SITE_KEY: 1x00000000000000000000BB
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4

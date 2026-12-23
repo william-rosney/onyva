@@ -4,11 +4,14 @@ import { parseEnv } from "./env";
 const valid = {
   DATABASE_URL: "postgres://user:secret@localhost:5432/onyva",
   APP_URL: "http://localhost:3000",
+  AUTH_SECRET: "a-secret-of-at-least-32-characters",
+  TURNSTILE_SITE_KEY: "1x00000000000000000000BB",
+  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
 };
 
 describe("parseEnv", () => {
   it("accepts a complete configuration", () => {
-    expect(parseEnv(valid)).toEqual(valid);
+    expect(parseEnv(valid)).toEqual({ ...valid, CLIENT_IP_HEADER: "x-forwarded-for" });
   });
 
   it("names every invalid variable", () => {
@@ -19,5 +22,10 @@ describe("parseEnv", () => {
     const parse = () => parseEnv({ ...valid, DATABASE_URL: "mysql://user:secret@localhost/onyva" });
     expect(parse).toThrow(/DATABASE_URL/);
     expect(parse).not.toThrow(/secret/);
+  });
+
+  it("refuses the captcha's test key on a public address", () => {
+    const parse = () => parseEnv({ ...valid, APP_URL: "https://onyva.example" });
+    expect(parse).toThrow(/TURNSTILE_SECRET_KEY/);
   });
 });

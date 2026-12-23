@@ -17,6 +17,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
+    env: { APP_URL: `http://localhost:${PORT}` },
     timeout: 30_000,
   },
 });
