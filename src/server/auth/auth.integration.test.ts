@@ -24,6 +24,7 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => cloudflare.listen(0, "127.0.0.1", resolve));
   const { port } = cloudflare.address() as AddressInfo;
   auth = createAuth({
+    sendCode: async () => {},
     db,
     env: {
       APP_URL,

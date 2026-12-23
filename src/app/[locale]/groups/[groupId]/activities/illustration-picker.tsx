@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { activityColors, ActivityIllustration, illustrations } from "../activity-look";
 import type { Illustration } from "../load";
-import { inputClass } from "./field";
+import { inputClass } from "../../../field";
 import { searchIllustrations } from "./illustration-search";
 
 /**

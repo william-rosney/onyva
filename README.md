@@ -6,7 +6,7 @@ Onyva is being rebuilt from a [prototype](https://github.com/william-rosney/onyv
 
 ## Stack
 
-Next.js 16, TypeScript, Tailwind CSS, Postgres with Drizzle, and next-intl for French and English. [docs/adr](docs/adr) explains the choices that are not obvious.
+Next.js 16, TypeScript, Tailwind CSS, Postgres with Drizzle, Better Auth, and next-intl for French and English. [docs/adr](docs/adr) explains the choices that are not obvious.
 
 ## Run it locally
 
@@ -19,6 +19,8 @@ pnpm services     # Postgres, and Mailpit to read outgoing emails on http://loca
 pnpm db:migrate
 pnpm dev          # http://localhost:3000
 ```
+
+To sign in, use any email address and read the code in Mailpit. Google appears once its two variables are set, as described in `.env.example`.
 
 ## Check it
 

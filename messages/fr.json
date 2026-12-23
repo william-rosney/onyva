@@ -2,7 +2,45 @@
   "Home": {
     "title": "On y va ensemble ?",
     "description": "Proposez une activité à votre groupe, et voyez d'un coup d'œil qui vient.",
-    "otherLocale": "Read in English"
+    "otherLocale": "Read in English",
+    "signIn": "Se connecter",
+    "signedInAs": "Vous êtes connecté avec {email}.",
+    "signOut": "Se déconnecter",
+    "signingOut": "Déconnexion…",
+    "signOutFailed": "La déconnexion n'a pas abouti. Réessayez dans un instant."
+  },
+  "SignIn": {
+    "title": "Se connecter",
+    "description": "Pas de mot de passe. Si vous n'avez pas encore de compte, il sera créé.",
+    "google": "Continuer avec Google",
+    "or": "ou",
+    "email": "Adresse email",
+    "sendCode": "Recevoir un code",
+    "sending": "Envoi du code…",
+    "codeSent": "Un code à six chiffres a été envoyé à {email}. Il est valable {minutes} minutes.",
+    "code": "Code à six chiffres",
+    "submitCode": "Se connecter",
+    "checking": "Vérification…",
+    "newCode": "Envoyer un nouveau code",
+    "otherEmail": "Utiliser une autre adresse",
+    "home": "Retour à l'accueil",
+    "errors": {
+      "emailInvalid": "Saisissez une adresse email, comme nom@example.com.",
+      "codeFormat": "Saisissez les six chiffres du code.",
+      "codeWrong": "Ce code est incorrect ou n'est plus valable. Vérifiez-le ou demandez-en un nouveau.",
+      "codeExpired": "Ce code a expiré. Demandez-en un nouveau.",
+      "codeLocked": "Trop d'essais avec ce code. Demandez-en un nouveau.",
+      "tooMany": "Trop de tentatives. Réessayez dans une heure.",
+      "sendFailed": "Le code n'a pas pu être envoyé. Réessayez dans un instant.",
+      "failed": "La connexion n'a pas abouti. Réessayez dans un instant.",
+      "google": "La connexion avec Google n'a pas abouti. Réessayez, ou recevez un code par email."
+    }
+  },
+  "CodeEmail": {
+    "subject": "{code} est votre code Onyva",
+    "code": "Votre code pour vous connecter à Onyva : {code}",
+    "expiry": "Il est valable {minutes} minutes et ne sert qu'une fois.",
+    "ignore": "Si vous n'avez pas demandé ce code, ignorez cet email et ne le communiquez à personne."
   },
   "Demo": {
     "try": "Essayer la démo",
