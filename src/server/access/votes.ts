@@ -1,0 +1,60 @@
+import { and, eq, sql } from "drizzle-orm";
+import type { Database } from "@/server/db/client";
+import { activities, members, votes, type voteAnswer } from "@/server/db/schema";
+import { activityInGroup } from "./activities";
+import { AccessDenied, isId, requireMembership } from "./membership";
+
+export type VoteAnswer = (typeof voteAnswer.enumValues)[number];
+
+/** The Activity has started or is Cancelled, so its Votes no longer change. */
+export class VotingClosed extends Error {
+  override name = "VotingClosed";
+}
+
+/** Members vote for themselves. An Admin also votes for Represented Members, and nobody else. */
+export async function castVote(
+  db: Database,
+  userId: string,
+  groupId: string,
+  vote: { activityId: string; memberId: string; answer: VoteAnswer },
+): Promise<void> {
+  const { group, member } = await requireMembership(db, userId, groupId);
+  if (!isId(vote.activityId) || !isId(vote.memberId)) throw new AccessDenied();
+
+  if (vote.memberId !== member.id) {
+    if (member.role !== "admin") throw new AccessDenied();
+    const [represented] = await db
+      .select({ id: members.id })
+      .from(members)
+      .where(
+        and(
+          eq(members.id, vote.memberId),
+          eq(members.groupId, group.id),
+          eq(members.isRepresented, true),
+        ),
+      );
+    if (!represented) throw new AccessDenied();
+  }
+
+  const [activity] = await db
+    .select({
+      isOpen: sql<boolean>`${activities.startsAt} > now() and ${activities.cancelledAt} is null`,
+    })
+    .from(activities)
+    .where(activityInGroup(group.id, vote.activityId));
+  if (!activity) throw new AccessDenied();
+  if (!activity.isOpen) throw new VotingClosed();
+
+  await db
+    .insert(votes)
+    .values({
+      groupId: group.id,
+      activityId: vote.activityId,
+      memberId: vote.memberId,
+      answer: vote.answer,
+    })
+    .onConflictDoUpdate({
+      target: [votes.activityId, votes.memberId],
+      set: { answer: vote.answer, updatedAt: sql`now()` },
+    });
+}

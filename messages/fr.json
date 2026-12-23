@@ -3,5 +3,24 @@
     "title": "On y va ensemble ?",
     "description": "Proposez une activité à votre groupe, et voyez d'un coup d'œil qui vient.",
     "otherLocale": "Read in English"
+  },
+  "Demo": {
+    "try": "Essayer la démo",
+    "opening": "Ouverture de la démo…",
+    "notice": "Sans compte. Votre démo est privée et supprimée après 24 heures.",
+    "failed": "La démo n'a pas pu s'ouvrir. Réessayez dans un instant.",
+    "tooMany": "Trop de démos ont été ouvertes depuis votre connexion. Réessayez dans une heure."
+  },
+  "Group": {
+    "demoNotice": "Ceci est votre démo privée. Elle est supprimée 24 heures après son ouverture.",
+    "activities": "Activités",
+    "cancelled": "Annulée",
+    "proposedBy": "proposée par {name}",
+    "votes": "{yes} oui · {maybe} peut-être · {no} non"
+  },
+  "NotFound": {
+    "title": "Cette page est introuvable",
+    "description": "Elle n'existe pas, ou vous n'y avez pas accès. Une démo est supprimée après 24 heures.",
+    "home": "Retour à l'accueil"
   }
 }
