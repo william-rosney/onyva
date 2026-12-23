@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition, type SubmitEvent } from "re
 import { z } from "zod";
 import { getCaptchaToken } from "@/lib/turnstile";
 import { Field } from "../field";
+import { afterSignIn } from "../invitations/invitation-href";
 import {
   requestCode,
   SignInFailure,
@@ -26,12 +27,15 @@ export function SignInForm({
   codeMinutes,
   hasGoogle,
   googleFailed,
+  invitation,
 }: {
   siteKey: string;
   /** How long a code is valid. */
   codeMinutes: number;
   hasGoogle: boolean;
   googleFailed: boolean;
+  /** The token of the Invitation the person came with, to go back to it once signed in. */
+  invitation: string | null;
 }) {
   const t = useTranslations("SignIn");
   const locale = useLocale();
@@ -85,7 +89,7 @@ export function SignInForm({
       if (!/^\d{6}$/.test(code)) throw new SignInFailure("codeFormat");
       await submitCode(sentTo, code);
       // A full load, so that no page prepared for a signed-out visitor is shown again.
-      window.location.replace(`/${locale}`);
+      window.location.replace(`/${locale}${afterSignIn(invitation)}`);
     }, "failed");
   }
 
@@ -101,7 +105,10 @@ export function SignInForm({
             type="button"
             disabled={isPending}
             onClick={() =>
-              run(async () => window.location.assign(await startGoogle(locale)), "google")
+              run(
+                async () => window.location.assign(await startGoogle(locale, invitation)),
+                "google",
+              )
             }
             className="border-ink min-h-12 w-full rounded-full border-2 px-6 py-3 text-lg font-semibold disabled:opacity-70"
           >

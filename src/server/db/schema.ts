@@ -141,6 +141,17 @@ export const members = pgTable(
   ],
 );
 
+/** The one link that lets people join a Group. Replacing it or revoking it forgets the previous one. */
+export const invitations = pgTable("invitations", {
+  groupId: uuid()
+    .primaryKey()
+    .references(() => groups.id, { onDelete: "cascade" }),
+  /** The secret part of the link. Kept readable, so that an Admin can copy the link again. */
+  token: text().notNull().unique(),
+  expiresAt: instant().notNull(),
+  createdAt: instant().notNull().defaultNow(),
+});
+
 /** The drawing that stands for an Activity on the Calendar. "generic" suits anything. */
 export const activityIllustration = pgEnum("activity_illustration", [
   "generic",

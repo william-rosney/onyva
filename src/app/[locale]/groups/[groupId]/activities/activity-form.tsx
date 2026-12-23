@@ -1,11 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { unstable_rethrow } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import type { ActivityField, ActivityFormState, ActivityFormValues } from "./activity-form-state";
 import { Field } from "../../../field";
+import { useKeptForm } from "../../../use-kept-form";
 import { IllustrationPicker } from "./illustration-picker";
 
 type Submit = (state: ActivityFormState, formData: FormData) => Promise<ActivityFormState>;
@@ -27,25 +26,8 @@ export function ActivityForm({
   leaveHref: string;
 }) {
   const t = useTranslations("ActivityForm");
-  const form = useRef<HTMLFormElement>(null);
-  const [state, formAction, isPending] = useActionState<ActivityFormState, FormData>(
-    async (previous, formData) => {
-      try {
-        return await submit(previous, formData);
-      } catch (error) {
-        unstable_rethrow(error);
-        // Most often the connection. Stay here, so that nothing typed is lost.
-        console.error(error);
-        return { values: previous.values, failure: "failed" };
-      }
-    },
-    { values: initialValues },
-  );
+  const { state, isPending, formProps } = useKeptForm(submit, initialValues);
   const { values, errors, failure } = state;
-
-  useEffect(() => {
-    if (errors) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-  }, [errors]);
 
   const field = (name: ActivityField) => {
     const error = errors?.[name];
@@ -54,19 +36,7 @@ export function ActivityForm({
   const optional = t("optional");
 
   return (
-    <form
-      ref={form}
-      action={formAction}
-      // React empties a form after its action. Sending it from here keeps what was typed.
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        startTransition(() => formAction(formData));
-      }}
-      // The browser's own messages follow its language, not the page's.
-      noValidate
-      className="mt-6 grid gap-6"
-    >
+    <form {...formProps} className="mt-6 grid gap-6">
       <Field {...field("title")}>
         {(props) => <input {...props} defaultValue={values.title} required autoComplete="off" />}
       </Field>

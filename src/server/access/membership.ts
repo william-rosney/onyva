@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db/client";
-import { groups, members } from "@/server/db/schema";
+import { groups, members, users } from "@/server/db/schema";
 
 /**
  * The caller may not do this. A Group that does not exist, one that has expired and one the
@@ -44,6 +44,15 @@ export async function requireMembership(
     );
   if (!membership) throw new AccessDenied();
   return membership;
+}
+
+/** What belongs to no Group yet needs an account, which a demo visitor does not have. */
+export async function requireAccount(db: Pick<Database, "select">, userId: string): Promise<void> {
+  const [user] = await db
+    .select({ isAnonymous: users.isAnonymous })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!user || user.isAnonymous) throw new AccessDenied();
 }
 
 /** Postgres raises an error on a malformed id, where the caller should get a refusal. */

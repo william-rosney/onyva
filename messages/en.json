@@ -7,7 +7,11 @@
     "signedInAs": "You are signed in as {email}.",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
-    "signOutFailed": "You could not be signed out. Try again in a moment."
+    "signOutFailed": "You could not be signed out. Try again in a moment.",
+    "myGroups": "My groups",
+    "noGroup": "You are not in a group yet. Create one, or open the invitation link you were sent.",
+    "admin": "Admin",
+    "createGroup": "Create a group"
   },
   "SignIn": {
     "title": "Sign in",
@@ -34,6 +38,68 @@
       "sendFailed": "The code could not be sent. Try again in a moment.",
       "failed": "You could not be signed in. Try again in a moment.",
       "google": "Signing in with Google did not work. Try again, or get a code by email."
+    }
+  },
+  "GroupForm": {
+    "title": "Create a group",
+    "description": "You will be its admin, and can then invite people with a link.",
+    "name": "Name of the group",
+    "memberName": "Your name",
+    "memberNameHint": "This is how the other members will see you in this group.",
+    "timezone": "Timezone",
+    "timezoneHint": "Every time in the group is shown in it, wherever each person is.",
+    "chooseTimezone": "Choose a timezone",
+    "create": "Create the group",
+    "saving": "Creating…",
+    "leave": "Leave without creating",
+    "failed": "The group could not be created. Try again in a moment.",
+    "errors": {
+      "nameRequired": "Give the group a name.",
+      "nameTooLong": "Use 80 characters at most.",
+      "memberNameRequired": "Enter your name.",
+      "memberNameTooLong": "Use 60 characters at most.",
+      "timezoneInvalid": "Choose a timezone."
+    }
+  },
+  "Invitation": {
+    "title": "Invite people",
+    "back": "Back to the calendar",
+    "description": "Anyone who opens the link can join {group}. Send it only to the people you want in the group.",
+    "none": "There is no active link.",
+    "create": "Create a link",
+    "creating": "Creating…",
+    "link": "Invitation link",
+    "expires": "It works until {date}.",
+    "copy": "Copy the link",
+    "copied": "The link is copied.",
+    "copyFailed": "The link could not be copied. It is selected: copy it by hand.",
+    "revoke": "Revoke the link",
+    "confirmRevoke": "Revoke this link?",
+    "revokeEffect": "It stops working at once. The people who already joined stay in the group.",
+    "confirm": "Yes, revoke it",
+    "keep": "No, keep it",
+    "revoking": "Revoking…",
+    "nowCreated": "The link is ready.",
+    "nowRevoked": "The link is revoked.",
+    "failed": "The change could not be saved. Try again in a moment."
+  },
+  "Join": {
+    "pageTitle": "Invitation",
+    "title": "Join {group}",
+    "description": "You are invited to this group. See what is planned, propose activities, and say whether you are coming.",
+    "signInFirst": "Sign in to join. You then come back here.",
+    "signIn": "Sign in to join",
+    "name": "Your name",
+    "nameHint": "This is how the other members will see you in this group.",
+    "join": "Join the group",
+    "joining": "Joining…",
+    "failed": "You could not join the group. Try again in a moment.",
+    "closedTitle": "This invitation no longer works",
+    "closed": "The link has expired or was revoked. Ask an admin of the group for a new one.",
+    "home": "Back to the home page",
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "Use 60 characters at most."
     }
   },
   "CodeEmail": {
@@ -84,7 +150,9 @@
     "travel": "{duration} of travel before",
     "travelKey": "Travel time before the activity",
     "loading": "Opening the calendar…",
-    "propose": "Propose an activity"
+    "propose": "Propose an activity",
+    "switchGroup": "Change group",
+    "invite": "Invite people"
   },
   "Activity": {
     "back": "Back to the calendar",
