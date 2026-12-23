@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { createDb } from "@/server/db/client";
 import { sessions, users } from "@/server/db/schema";
@@ -51,7 +51,8 @@ function signIn(ip: string, captchaToken?: string) {
   return auth.handler(new Request(url, { method: "POST", headers, body: "{}" }));
 }
 
-const countVisitors = () => db.$count(users, eq(users.isAnonymous, true));
+/** Counts only the visitors made by Better Auth, as other test files share this database. */
+const countVisitors = () => db.$count(users, like(users.email, "%@anonymous.placeholder.invalid"));
 
 describe("anonymous sign-in", () => {
   it("opens a session that ends after 24 hours and is not extended by use", async () => {
@@ -82,6 +83,7 @@ describe("anonymous sign-in", () => {
   it("refuses a missing or rejected captcha, and creates nobody", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const before = await countVisitors();
+    expect(before).toBeGreaterThan(0); // The previous test made one, so the count does see them.
     expect((await signIn("192.0.2.2")).status).toBe(400);
     expect((await signIn("192.0.2.2", "robot")).status).toBe(403);
     expect(await countVisitors()).toBe(before);
