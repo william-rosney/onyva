@@ -18,8 +18,8 @@ export {
   type ActivityInput,
   type Illustration,
 } from "./activities";
-export { deleteExpiredDemos, openDemoGroup } from "./demo-groups";
+export { deleteExpiredDemos, openDemoGroup, viewAs } from "./demo-groups";
 export { listMembers, readGroup } from "./groups";
 export { followGroup } from "./live";
-export { AccessDenied } from "./membership";
+export { AccessDenied, type Membership } from "./membership";
 export { allowedVoters, castVote, VotingClosed, type VoteAnswer } from "./votes";

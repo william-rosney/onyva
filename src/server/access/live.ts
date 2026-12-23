@@ -10,9 +10,10 @@ export async function announceChange(db: Pick<Database, "execute">, groupId: str
 }
 
 /**
- * Calls `onChange` once at the start, then each time the Votes of the Group may have changed. It
- * carries no data: the caller reads the Group again, under the usual rules. Membership is checked
- * each time, and `onRefused` ends it for someone who is no longer a Member. Returns how to stop.
+ * Calls `onChange` once at the start, then each time the Votes of the Group, or the role of a demo
+ * visitor, may have changed. It carries no data: the caller reads the Group again, under the usual
+ * rules. Membership is checked each time, and `onRefused` ends it for someone who is no longer a
+ * Member. Returns how to stop.
  */
 export async function followGroup(
   db: Database,

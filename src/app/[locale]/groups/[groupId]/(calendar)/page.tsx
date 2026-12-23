@@ -6,6 +6,7 @@ import { proposeHref, readPosition } from "../calendar-href";
 import { LinkPending } from "../link-pending";
 import { LiveUpdates } from "../live-updates";
 import { loadActivities, loadGroup } from "../load";
+import { ViewAs } from "../view-as";
 import { placeOnCalendar } from "./calendar-activity";
 import { EmptyPeriod } from "./empty-period";
 import { MonthGrid } from "./month-grid";
@@ -53,7 +54,12 @@ export default async function CalendarPage({ params, searchParams }: Props) {
             <LinkPending />
           </Link>
         </div>
-        {group.expiresAt && <p className="bg-sun mt-4 rounded-lg p-3 text-sm">{t("demoNotice")}</p>}
+        {group.expiresAt && (
+          <div className="bg-sun mt-4 grid gap-3 rounded-lg p-3 text-sm">
+            <p>{t("demoNotice")}</p>
+            <ViewAs groupId={groupId} role={group.me.role} />
+          </div>
+        )}
       </header>
 
       <div className="lg:hidden">

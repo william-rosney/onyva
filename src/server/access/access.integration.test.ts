@@ -20,6 +20,7 @@ import {
   readGroup,
   restoreActivity,
   StartsInPast,
+  viewAs,
   VotingClosed,
 } from ".";
 
@@ -90,6 +91,7 @@ const operations = {
     }),
   followGroup: (userId: string, groupId: string) =>
     followGroup(db, userId, groupId, { onChange: () => {}, onRefused: () => {} }),
+  viewAs: (userId: string, groupId: string) => viewAs(db, userId, groupId, "member"),
 };
 
 async function contentsOf(groupId: string) {
@@ -517,6 +519,65 @@ describe("Demo Groups", () => {
     for (const run of Object.values(operations)) {
       await expect(run(userId, groupId)).rejects.toThrow(AccessDenied);
     }
+  });
+
+  it("lets its visitor change role, which changes what the server allows", async () => {
+    const { userId, groupId } = await openDemo();
+    const list = await listActivities(db, userId, groupId);
+    const picnic = list.find(({ title }) => title === "Picnic by the water")!; // Karim's.
+    const everyone = await listMembers(db, userId, groupId);
+    const represented = everyone.find(({ isRepresented }) => isRepresented)!;
+    const manage = async () => {
+      await editActivity(db, userId, groupId, picnic.id, dinner);
+      await cancelActivity(db, userId, groupId, picnic.id);
+      await restoreActivity(db, userId, groupId, picnic.id);
+    };
+    const voteForRepresented = () =>
+      castVote(db, userId, groupId, {
+        activityId: picnic.id,
+        memberId: represented.id,
+        answer: "yes",
+      });
+
+    await viewAs(db, userId, groupId, "member");
+    expect((await readGroup(db, userId, groupId)).me.role).toBe("member");
+    const before = await contentsOf(groupId);
+    await expect(manage()).rejects.toThrow(AccessDenied);
+    await expect(voteForRepresented()).rejects.toThrow(AccessDenied);
+    expect(await contentsOf(groupId)).toEqual(before);
+
+    await viewAs(db, userId, groupId, "admin");
+    await expect(manage()).resolves.toBeUndefined();
+    await expect(voteForRepresented()).resolves.toBeUndefined();
+  });
+
+  it("changes the role of its visitor only", async () => {
+    const { userId, groupId } = await openDemo();
+    const rolesOfOthers = async () =>
+      (await contentsOf(groupId)).members
+        .filter((member) => member.userId !== userId)
+        .map(({ id, role }) => [id, role])
+        .sort();
+    const before = await rolesOfOthers();
+    await viewAs(db, userId, groupId, "member");
+    expect(await rolesOfOthers()).toEqual(before);
+  });
+
+  it("is the only kind of Group where someone can change role this way", async () => {
+    const group = await createGroup();
+    const before = await contentsOf(group.groupId);
+    for (const userId of [group.adminUser, group.memberUser]) {
+      for (const role of ["admin", "member"] as const) {
+        await expect(viewAs(db, userId, group.groupId, role)).rejects.toThrow(AccessDenied);
+      }
+    }
+    expect(await contentsOf(group.groupId)).toEqual(before);
+
+    // Nor can a Member of a Demo Group who is not its visitor.
+    const { groupId } = await openDemo();
+    const guest = await createUser();
+    await createMember(groupId, { userId: guest });
+    await expect(viewAs(db, guest, groupId, "admin")).rejects.toThrow(AccessDenied);
   });
 
   it("is deleted after 24 hours with its session, and nothing else is", async () => {
