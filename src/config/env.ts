@@ -12,8 +12,21 @@ const envSchema = z
     TURNSTILE_SECRET_KEY: z.string().min(1),
     /** Header holding the visitor's address. The proxy must overwrite what the visitor sends. */
     CLIENT_IP_HEADER: z.string().min(1).default("x-forwarded-for"),
+    /** Sends the sign-in codes, such as smtps://user:password@host. */
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+    EMAIL_FROM: z.string().min(1),
+    /** Both or neither. Without them, signing in with Google is not offered. */
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   })
   .superRefine((env, ctx) => {
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID"],
+        message: "is missing, while the other Google variable is set",
+      });
+    }
     // Cloudflare's public test keys accept everyone, which would silently disable the captcha.
     const isTestKey = /^[123]x0{10}/.test(env.TURNSTILE_SECRET_KEY);
     if (isTestKey && !LOCAL_HOSTS.includes(new URL(env.APP_URL).hostname)) {

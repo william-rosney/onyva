@@ -17,7 +17,12 @@ export default defineConfig({
   webServer: {
     command: `pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
-    env: { APP_URL: `http://localhost:${PORT}` },
+    env: {
+      APP_URL: `http://localhost:${PORT}`,
+      // Enough to offer Google and to leave for it. The tests never reach it.
+      GOOGLE_CLIENT_ID: "e2e-client",
+      GOOGLE_CLIENT_SECRET: "e2e-secret",
+    },
     timeout: 30_000,
   },
 });

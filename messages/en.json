@@ -2,7 +2,45 @@
   "Home": {
     "title": "Shall we go together?",
     "description": "Propose an activity to your group, and see at a glance who is coming.",
-    "otherLocale": "Lire en français"
+    "otherLocale": "Lire en français",
+    "signIn": "Sign in",
+    "signedInAs": "You are signed in as {email}.",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "signOutFailed": "You could not be signed out. Try again in a moment."
+  },
+  "SignIn": {
+    "title": "Sign in",
+    "description": "No password. If you do not have an account yet, one is created.",
+    "google": "Continue with Google",
+    "or": "or",
+    "email": "Email address",
+    "sendCode": "Get a code",
+    "sending": "Sending the code…",
+    "codeSent": "A six-digit code was sent to {email}. It is valid for {minutes} minutes.",
+    "code": "Six-digit code",
+    "submitCode": "Sign in",
+    "checking": "Checking…",
+    "newCode": "Send a new code",
+    "otherEmail": "Use another address",
+    "home": "Back to the home page",
+    "errors": {
+      "emailInvalid": "Enter an email address, such as name@example.com.",
+      "codeFormat": "Enter the six digits of the code.",
+      "codeWrong": "This code is wrong or no longer valid. Check it, or ask for a new one.",
+      "codeExpired": "This code has expired. Ask for a new one.",
+      "codeLocked": "Too many attempts with this code. Ask for a new one.",
+      "tooMany": "Too many attempts. Try again in an hour.",
+      "sendFailed": "The code could not be sent. Try again in a moment.",
+      "failed": "You could not be signed in. Try again in a moment.",
+      "google": "Signing in with Google did not work. Try again, or get a code by email."
+    }
+  },
+  "CodeEmail": {
+    "subject": "{code} is your Onyva code",
+    "code": "Your code to sign in to Onyva: {code}",
+    "expiry": "It is valid for {minutes} minutes and works only once.",
+    "ignore": "If you did not ask for this code, ignore this email and do not share it with anyone."
   },
   "Demo": {
     "try": "Try the demo",

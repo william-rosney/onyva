@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import type { ActivityField, ActivityFormState, ActivityFormValues } from "./activity-form-state";
-import { Field } from "./field";
+import { Field } from "../../../field";
 import { IllustrationPicker } from "./illustration-picker";
 
 type Submit = (state: ActivityFormState, formData: FormData) => Promise<ActivityFormState>;

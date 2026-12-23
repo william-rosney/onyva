@@ -38,6 +38,8 @@ jobs:
       # Cloudflare's public test keys: https://developers.cloudflare.com/turnstile/troubleshooting/testing/
       TURNSTILE_SITE_KEY: 1x00000000000000000000BB
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      SMTP_URL: smtp://localhost:1026
+      EMAIL_FROM: Onyva <hello@onyva.localhost>
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4

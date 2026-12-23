@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getEnv } from "@/config/env";
+import { Link, redirect } from "@/i18n/navigation";
+import { CODE_MINUTES } from "@/server/auth/code-email";
+import { getAccount } from "@/server/auth/session";
+import { SignInForm } from "./sign-in-form";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("SignIn");
+  return { title: `${t("title")} · Onyva` };
+}
+
+export default async function SignInPage({ searchParams }: PageProps<"/[locale]/sign-in">) {
+  const locale = await getLocale();
+  if (await getAccount()) redirect({ href: "/", locale });
+  const t = await getTranslations("SignIn");
+  const env = getEnv();
+
+  return (
+    <main className="mx-auto max-w-lg p-6 md:py-12">
+      <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
+        {t("home")}
+      </Link>
+      <h1 className="font-display mt-6 text-3xl font-extrabold text-balance">{t("title")}</h1>
+      <p className="mt-4">{t("description")}</p>
+      <SignInForm
+        siteKey={env.TURNSTILE_SITE_KEY}
+        codeMinutes={CODE_MINUTES}
+        hasGoogle={Boolean(env.GOOGLE_CLIENT_ID)}
+        // Google, or Better Auth on its behalf, comes back here with an error in the address.
+        googleFailed={(await searchParams).error !== undefined}
+      />
+    </main>
+  );
+}

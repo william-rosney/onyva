@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 /** Gives each visitor their own address, as the proxy would, so the rate limit does not mix them. */
-async function arriveFromOwnAddress(page: Page) {
+export async function arriveFromOwnAddress(page: Page) {
   const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
   await page.route("**/api/auth/**", (route) =>
     route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": ip } }),
