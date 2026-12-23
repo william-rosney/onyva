@@ -1,0 +1,2 @@
+CREATE TYPE "public"."activity_illustration" AS ENUM('generic', 'hike', 'games', 'meal', 'climbing', 'cinema', 'museum', 'picnic', 'concert');--> statement-breakpoint
+ALTER TABLE "activities" ADD COLUMN "illustration" "activity_illustration" DEFAULT 'generic' NOT NULL;

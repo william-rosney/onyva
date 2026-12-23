@@ -15,6 +15,13 @@
       "when": 1798026533049,
       "tag": "0001_demo_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798028733285,
+      "tag": "0002_activity_illustration",
+      "breakpoints": true
     }
   ]
 }

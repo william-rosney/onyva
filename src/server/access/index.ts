@@ -3,7 +3,13 @@
  * imports the Group tables. Each function takes the caller's user id and refuses with
  * `AccessDenied`. Every rule has an integration test for the allowed and the refused case.
  */
-export { listActivities, proposeActivity, type ActivityInput } from "./activities";
+export {
+  listActivities,
+  proposeActivity,
+  readActivity,
+  type ActivityInput,
+  type Illustration,
+} from "./activities";
 export { deleteExpiredDemos, openDemoGroup } from "./demo-groups";
 export { listMembers, readGroup } from "./groups";
 export { AccessDenied } from "./membership";

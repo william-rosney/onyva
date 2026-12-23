@@ -10,6 +10,7 @@ import {
   listMembers,
   openDemoGroup,
   proposeActivity,
+  readActivity,
   readGroup,
   VotingClosed,
 } from ".";
@@ -63,6 +64,8 @@ const operations = {
   readGroup: (userId: string, groupId: string) => readGroup(db, userId, groupId),
   listMembers: (userId: string, groupId: string) => listMembers(db, userId, groupId),
   listActivities: (userId: string, groupId: string) => listActivities(db, userId, groupId),
+  readActivity: (userId: string, groupId: string) =>
+    readActivity(db, userId, groupId, other.activityId),
   proposeActivity: (userId: string, groupId: string) =>
     proposeActivity(db, userId, groupId, dinner),
   castVote: (userId: string, groupId: string) =>
@@ -107,6 +110,41 @@ describe("belonging to a Group", () => {
     expect(memberIds.sort()).toEqual([own.admin, own.member, own.represented].sort());
     const list = await listActivities(db, own.memberUser, own.groupId);
     expect(list.map(({ id }) => id)).toEqual([own.activityId]);
+  });
+});
+
+describe("reading one Activity", () => {
+  it("gives a Member all its details and its Votes", async () => {
+    const group = await createGroup();
+    const details = {
+      title: "Concert",
+      description: "A quartet",
+      startsAt: inHours(72),
+      place: "The Basement",
+      link: "https://example.com/",
+      costCents: 3200,
+      travelMinutes: 40,
+    };
+    const { id } = await proposeActivity(db, group.memberUser, group.groupId, details);
+    await castVote(db, group.memberUser, group.groupId, {
+      activityId: id,
+      memberId: group.member,
+      answer: "maybe",
+    });
+    expect(await readActivity(db, group.adminUser, group.groupId, id)).toEqual({
+      ...details,
+      id,
+      illustration: "generic",
+      cancelledAt: null,
+      proposedBy: { id: group.member, name: "Someone" },
+      votes: [{ memberId: group.member, answer: "maybe" }],
+    });
+  });
+
+  it("refuses an Activity of another Group, and an unknown one", async () => {
+    for (const id of [other.activityId, crypto.randomUUID(), "not-an-id"]) {
+      await expect(readActivity(db, own.memberUser, own.groupId, id)).rejects.toThrow(AccessDenied);
+    }
   });
 });
 

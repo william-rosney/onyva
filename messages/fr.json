@@ -11,12 +11,59 @@
     "failed": "La démo n'a pas pu s'ouvrir. Réessayez dans un instant.",
     "tooMany": "Trop de démos ont été ouvertes depuis votre connexion. Réessayez dans une heure."
   },
-  "Group": {
+  "Calendar": {
     "demoNotice": "Ceci est votre démo privée. Elle est supprimée 24 heures après son ouverture.",
-    "activities": "Activités",
+    "timezone": "Les heures sont affichées dans le fuseau horaire du groupe : {timezone}.",
+    "views": "Vue du calendrier",
+    "week": "Semaine",
+    "month": "Mois",
+    "period": "Changer de dates",
+    "days": "Jours de la semaine",
+    "today": "Aujourd'hui",
+    "previousWeek": "Semaine précédente",
+    "nextWeek": "Semaine suivante",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "activityCount": "{count, plural, =0 {aucune activité} one {# activité} other {# activités}}",
+    "nothingPlanned": "Rien de prévu",
+    "emptyWeek": "Rien de prévu cette semaine",
+    "emptyMonth": "Rien de prévu ce mois-ci",
+    "emptyGroup": "Aucune activité pour l'instant",
+    "goToNext": "Voir la prochaine activité, le {date}",
+    "goToLast": "Voir la dernière activité, le {date}",
     "cancelled": "Annulée",
-    "proposedBy": "proposée par {name}",
-    "votes": "{yes} oui · {maybe} peut-être · {no} non"
+    "coming": "{count, plural, =0 {Personne pour l''instant} one {# vient} other {# viennent}}",
+    "travel": "{duration} de trajet avant",
+    "travelKey": "Temps de trajet avant l'activité",
+    "loading": "Ouverture du calendrier…"
+  },
+  "Activity": {
+    "back": "Retour au calendrier",
+    "cancelledNotice": "Cette activité n'aura pas lieu.",
+    "place": "Lieu",
+    "travel": "Trajet",
+    "noTravel": "Aucun",
+    "leaveAt": "{duration}, départ à {time}",
+    "cost": "Coût",
+    "free": "Gratuit",
+    "perPerson": "{price} par personne",
+    "link": "Lien",
+    "proposedBy": "Proposée par",
+    "timezone": "Fuseau horaire",
+    "whoIsComing": "Qui vient",
+    "answers": {
+      "yes": "Viennent",
+      "maybe": "Peut-être",
+      "no": "Ne viennent pas",
+      "none": "Sans réponse"
+    }
+  },
+  "Error": {
+    "title": "Un problème est survenu",
+    "description": "La page n'a pas pu s'afficher. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "retrying": "Nouvel essai…",
+    "home": "Retour à l'accueil"
   },
   "NotFound": {
     "title": "Cette page est introuvable",

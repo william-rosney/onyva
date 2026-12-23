@@ -1,5 +1,5 @@
 import type { Locale } from "next-intl";
-import type { VoteAnswer } from "@/server/access";
+import type { Illustration, VoteAnswer } from "@/server/access";
 
 type MemberKey = "visitor" | "lea" | "karim" | "ines" | "tom" | "rose";
 
@@ -16,6 +16,7 @@ type Plan = {
   /** Local time in the Group's timezone. */
   time: string;
   proposedBy: MemberKey;
+  illustration: Illustration;
   costCents?: number;
   travelMinutes?: number;
   link?: string;
@@ -30,6 +31,7 @@ const plans = {
     day: -5,
     time: "09:30",
     proposedBy: "karim",
+    illustration: "hike",
     travelMinutes: 50,
     votes: { visitor: "yes", lea: "yes", karim: "yes", ines: "no", rose: "no" },
   },
@@ -37,6 +39,7 @@ const plans = {
     day: -1,
     time: "19:00",
     proposedBy: "lea",
+    illustration: "games",
     travelMinutes: 15,
     votes: { visitor: "yes", lea: "yes", karim: "maybe", ines: "yes", tom: "yes" },
   },
@@ -44,6 +47,7 @@ const plans = {
     day: 0,
     time: "20:00",
     proposedBy: "ines",
+    illustration: "meal",
     costCents: 2500,
     travelMinutes: 20,
     votes: { lea: "yes", karim: "yes", ines: "yes", tom: "maybe", rose: "yes" },
@@ -52,6 +56,7 @@ const plans = {
     day: 1,
     time: "18:30",
     proposedBy: "tom",
+    illustration: "climbing",
     costCents: 1400,
     travelMinutes: 25,
     votes: { lea: "maybe", karim: "yes", tom: "yes", rose: "no" },
@@ -60,6 +65,7 @@ const plans = {
     day: 3,
     time: "21:30",
     proposedBy: "lea",
+    illustration: "cinema",
     costCents: 600,
     travelMinutes: 30,
     isCancelled: true,
@@ -69,6 +75,7 @@ const plans = {
     day: 5,
     time: "14:00",
     proposedBy: "visitor",
+    illustration: "museum",
     costCents: 1200,
     travelMinutes: 35,
     link: "https://example.com/",
@@ -78,6 +85,7 @@ const plans = {
     day: 9,
     time: "12:30",
     proposedBy: "karim",
+    illustration: "picnic",
     travelMinutes: 20,
     votes: { karim: "yes", lea: "yes" },
   },
@@ -85,6 +93,7 @@ const plans = {
     day: 13,
     time: "20:30",
     proposedBy: "ines",
+    illustration: "concert",
     costCents: 3200,
     travelMinutes: 40,
     votes: { ines: "yes", tom: "maybe" },

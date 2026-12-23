@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { dayOf, monthOf, weekOf } from "@/lib/calendar";
+import { readPosition } from "../calendar-href";
+import { loadActivities, loadGroup } from "../load";
+import { placeOnCalendar } from "./calendar-activity";
+import { EmptyPeriod } from "./empty-period";
+import { MonthGrid } from "./month-grid";
+import { PeriodNav } from "./period-nav";
+import { WeekGrid } from "./week-grid";
+import { WeekList } from "./week-list";
+
+type Props = PageProps<"/[locale]/groups/[groupId]">;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const group = await loadGroup((await params).groupId);
+  return { title: `${group.name} · Onyva` };
+}
+
+/** The Calendar. Phones always get the week as a list, whichever view the address asks for. */
+export default async function CalendarPage({ params, searchParams }: Props) {
+  const { groupId } = await params;
+  const [group, activities, t] = await Promise.all([
+    loadGroup(groupId),
+    loadActivities(groupId),
+    getTranslations("Calendar"),
+  ]);
+  const { view, date } = readPosition(await searchParams);
+  const today = dayOf(new Date(), group.timezone);
+  const day = date ?? today;
+  const placed = activities.map((activity) => placeOnCalendar(activity, group.timezone));
+
+  const week = weekOf(day);
+  const byDay = Map.groupBy(placed, (activity) => activity.day);
+  const shared = { group, today, byDay };
+
+  return (
+    <main className="mx-auto max-w-7xl pb-12">
+      <header className="p-5 lg:px-8 lg:pt-8">
+        <h1 className="font-display text-2xl leading-tight font-extrabold text-balance wrap-anywhere lg:text-4xl">
+          {group.name}
+        </h1>
+        {group.expiresAt && <p className="bg-sun mt-4 rounded-lg p-3 text-sm">{t("demoNotice")}</p>}
+      </header>
+
+      <div className="lg:hidden">
+        <PeriodNav groupId={groupId} view="week" day={day} today={today} />
+        <WeekList {...shared} week={week}>
+          <EmptyPeriod groupId={groupId} view="week" days={week} activities={placed} />
+        </WeekList>
+      </div>
+
+      <div className="hidden px-8 lg:block">
+        <PeriodNav groupId={groupId} view={view} day={day} today={today} hasViews />
+        <EmptyPeriod
+          groupId={groupId}
+          view={view}
+          days={view === "week" ? week : monthOf(day).flat()}
+          activities={placed}
+        />
+        {view === "week" ? (
+          <WeekGrid {...shared} week={week} />
+        ) : (
+          <MonthGrid {...shared} month={day} />
+        )}
+      </div>
+
+      <p className="mt-6 px-5 text-sm lg:px-8">
+        {t("timezone", { timezone: group.timezone.replaceAll("_", " ") })}
+      </p>
+    </main>
+  );
+}
