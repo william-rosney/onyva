@@ -6,12 +6,15 @@ import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import {
   cancelActivity,
+  castVote,
   ChangeClosed,
   editActivity,
   proposeActivity,
   restoreActivity,
   StartsInPast,
+  VotingClosed,
   type ActivityInput,
+  type VoteAnswer,
 } from "@/server/access";
 import { getDb } from "@/server/db/client";
 import { getUserId, loadGroup, orNotFound } from "../load";
@@ -88,6 +91,22 @@ export async function setCancelled(
     await orNotFound(change(getDb(), await getUserId(), groupId, activityId));
   } catch (error) {
     if (!(error instanceof ChangeClosed)) throw error;
+    result = "closed";
+  }
+  refresh();
+  return result;
+}
+
+/** Saves a Vote, then shows the current state of the Activity, even when it was too late. */
+export async function submitVote(
+  groupId: string,
+  vote: { activityId: string; memberId: string; answer: VoteAnswer },
+): Promise<"done" | "closed"> {
+  let result: "done" | "closed" = "done";
+  try {
+    await orNotFound(castVote(getDb(), await getUserId(), groupId, vote));
+  } catch (error) {
+    if (!(error instanceof VotingClosed)) throw error;
     result = "closed";
   }
   refresh();

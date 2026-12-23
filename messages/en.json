@@ -58,6 +58,15 @@
       "no": "Not coming",
       "none": "No answer yet"
     },
+    "voteForMe": "Are you coming?",
+    "voteFor": "Is {name} coming?",
+    "vote": {
+      "yes": "Yes",
+      "maybe": "Maybe",
+      "no": "No"
+    },
+    "voteClosed": "This vote was not saved: the activity has started or was cancelled.",
+    "voteFailed": "The vote could not be saved. Try again in a moment.",
     "edit": "Edit",
     "cancel": "Cancel the activity",
     "confirmCancel": "Cancel this activity?",

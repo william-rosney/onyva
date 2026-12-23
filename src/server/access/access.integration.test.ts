@@ -1,15 +1,17 @@
-import { and, eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { and, eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { createDb } from "@/server/db/client";
 import { activities, groups, members, sessions, users, votes } from "@/server/db/schema";
 import {
   AccessDenied,
   allowedChanges,
+  allowedVoters,
   cancelActivity,
   castVote,
   ChangeClosed,
   deleteExpiredDemos,
   editActivity,
+  followGroup,
   listActivities,
   listMembers,
   openDemoGroup,
@@ -86,6 +88,8 @@ const operations = {
       memberId: other.member,
       answer: "yes",
     }),
+  followGroup: (userId: string, groupId: string) =>
+    followGroup(db, userId, groupId, { onChange: () => {}, onRefused: () => {} }),
 };
 
 async function contentsOf(groupId: string) {
@@ -360,6 +364,104 @@ describe("voting", () => {
       .set({ cancelledAt: new Date() })
       .where(eq(activities.id, group.activityId));
     await expect(vote(group, group.memberUser, group.member)).rejects.toThrow(VotingClosed);
+  });
+});
+
+describe("offering a Vote", () => {
+  const activity = { startsAt: inHours(1), cancelledAt: null };
+  const [me, represented, someone] = [
+    { id: "me", isRepresented: false },
+    { id: "represented", isRepresented: true },
+    { id: "someone", isRepresented: false },
+  ];
+  const everyone = [me, represented, someone];
+
+  it("offers each Member only what the server accepts from them", () => {
+    expect(allowedVoters({ id: "me", role: "member" }, activity, everyone)).toEqual([me]);
+    expect(allowedVoters({ id: "me", role: "admin" }, activity, everyone)).toEqual([
+      me,
+      represented,
+    ]);
+  });
+
+  it("offers nothing once the Activity has started or is Cancelled", () => {
+    const admin = { id: "me", role: "admin" } as const;
+    const started = { ...activity, startsAt: inHours(-1) };
+    const cancelled = { ...activity, cancelledAt: new Date() };
+    expect(allowedVoters(admin, started, everyone)).toEqual([]);
+    expect(allowedVoters(admin, cancelled, everyone)).toEqual([]);
+  });
+});
+
+describe("following a Group live", () => {
+  /** Follows a Group, past the call that every follower gets at the start. */
+  async function follow(userId: string, groupId: string) {
+    const [onChange, onRefused] = [vi.fn(), vi.fn()];
+    const stop = await followGroup(db, userId, groupId, { onChange, onRefused });
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    onChange.mockClear();
+    return { onChange, onRefused, stop };
+  }
+  const vote = (group: typeof own) =>
+    castVote(db, group.memberUser, group.groupId, {
+      activityId: group.activityId,
+      memberId: group.member,
+      answer: "yes",
+    });
+
+  it("tells the Members of the Group about a Vote, and nobody else", async () => {
+    const [group, elsewhere] = [await createGroup(), await createGroup()];
+    const members = [
+      await follow(group.adminUser, group.groupId),
+      await follow(group.memberUser, group.groupId),
+    ];
+    const outsider = await follow(elsewhere.adminUser, elsewhere.groupId);
+
+    await vote(group);
+    for (const { onChange } of members) {
+      await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    }
+    // Signals arrive in order, so once this one is here the first would be too.
+    await vote(elsewhere);
+    await vi.waitFor(() => expect(outsider.onChange).toHaveBeenCalled());
+    expect(outsider.onChange).toHaveBeenCalledTimes(1);
+    for (const { onChange } of members) expect(onChange).toHaveBeenCalledTimes(1);
+    for (const { stop } of [...members, outsider]) stop();
+  });
+
+  it("refuses someone who is no longer a Member, at the next change", async () => {
+    const group = await createGroup();
+    const former = await follow(group.adminUser, group.groupId);
+    await db.delete(members).where(eq(members.id, group.admin));
+    await vote(group);
+    await vi.waitFor(() => expect(former.onRefused).toHaveBeenCalled());
+    expect(former.onChange).not.toHaveBeenCalled();
+    former.stop();
+  });
+
+  it("stops when asked", async () => {
+    const group = await createGroup();
+    const [stopped, other] = [
+      await follow(group.adminUser, group.groupId),
+      await follow(group.memberUser, group.groupId),
+    ];
+    stopped.stop();
+    await vote(group);
+    await vi.waitFor(() => expect(other.onChange).toHaveBeenCalled());
+    expect(stopped.onChange).not.toHaveBeenCalled();
+    other.stop();
+  });
+
+  it("catches up after losing its connection to the database", async () => {
+    const group = await createGroup();
+    const follower = await follow(group.adminUser, group.groupId);
+    await db.execute(sql`select pg_terminate_backend(pid) from pg_stat_activity
+      where datname = current_database() and query ilike 'listen %'`);
+    await vi.waitFor(() => expect(follower.onChange).toHaveBeenCalled(), 5000);
+    follower.onChange.mockClear();
+    await vote(group);
+    await vi.waitFor(() => expect(follower.onChange).toHaveBeenCalledTimes(1));
+    follower.stop();
   });
 });
 

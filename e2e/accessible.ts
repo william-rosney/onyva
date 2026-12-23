@@ -3,6 +3,8 @@ import { expect, type Page } from "@playwright/test";
 
 /** Checks WCAG AA, and that nothing overflows the width of the screen. */
 export async function expectAccessible(page: Page) {
+  // Next.js takes the title away for a moment while it changes page.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

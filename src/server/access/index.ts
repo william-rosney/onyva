@@ -20,5 +20,6 @@ export {
 } from "./activities";
 export { deleteExpiredDemos, openDemoGroup } from "./demo-groups";
 export { listMembers, readGroup } from "./groups";
+export { followGroup } from "./live";
 export { AccessDenied } from "./membership";
-export { castVote, VotingClosed, type VoteAnswer } from "./votes";
+export { allowedVoters, castVote, VotingClosed, type VoteAnswer } from "./votes";

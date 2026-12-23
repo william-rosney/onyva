@@ -58,6 +58,15 @@
       "no": "Ne viennent pas",
       "none": "Sans réponse"
     },
+    "voteForMe": "Venez-vous ?",
+    "voteFor": "Est-ce que {name} vient ?",
+    "vote": {
+      "yes": "Oui",
+      "maybe": "Peut-être",
+      "no": "Non"
+    },
+    "voteClosed": "Ce vote n'a pas été enregistré : l'activité a commencé ou a été annulée.",
+    "voteFailed": "Le vote n'a pas pu être enregistré. Réessayez dans un instant.",
     "edit": "Modifier",
     "cancel": "Annuler l'activité",
     "confirmCancel": "Annuler cette activité ?",
