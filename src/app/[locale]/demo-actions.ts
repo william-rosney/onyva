@@ -1,8 +1,7 @@
 "use server";
 
-import { hasLocale } from "next-intl";
 import { isTimezone } from "@/lib/zoned-time";
-import { routing } from "@/i18n/routing";
+import { toLocale } from "@/i18n/routing";
 import { openDemoGroup } from "@/server/access";
 import { getSession } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
@@ -18,7 +17,7 @@ export async function openDemo(input: {
     getDb(),
     { userId: session.user.id, sessionExpiresAt: session.session.expiresAt },
     {
-      locale: hasLocale(routing.locales, input.locale) ? input.locale : routing.defaultLocale,
+      locale: toLocale(input.locale),
       timezone: isTimezone(input.timezone) ? input.timezone : "Europe/Paris",
     },
   );

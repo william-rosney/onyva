@@ -1,9 +1,8 @@
 "use server";
 
-import { hasLocale } from "next-intl";
 import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { toLocale } from "@/i18n/routing";
 import {
   cancelActivity,
   castVote,
@@ -43,7 +42,7 @@ async function submit(
   return redirect(
     {
       href: `/groups/${groupId}/activities/${activityId}`,
-      locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+      locale: toLocale(locale),
     },
     // Going back must not reopen a form that is already saved.
     "replace",

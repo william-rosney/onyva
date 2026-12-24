@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations, type Messages } from "next-intl";
+import { primaryButtonClass } from "../../button";
 import { Field } from "../../field";
 import { useKeptForm, type FormState } from "../../use-kept-form";
 
@@ -36,11 +37,7 @@ export function JoinForm({
         <p role="alert" className="text-crimson mb-3 font-semibold empty:hidden">
           {failure && t(failure)}
         </p>
-        <button
-          type="submit"
-          disabled={isPending}
-          className="bg-ink min-h-12 rounded-full px-6 py-3 text-lg font-semibold text-white disabled:opacity-70"
-        >
+        <button type="submit" disabled={isPending} className={primaryButtonClass}>
           {t(isPending ? "joining" : "join")}
         </button>
       </div>

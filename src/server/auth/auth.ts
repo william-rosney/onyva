@@ -2,9 +2,8 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous, captcha, emailOTP } from "better-auth/plugins";
-import { hasLocale } from "next-intl";
 import { getEnv, type Env } from "@/config/env";
-import { routing } from "@/i18n/routing";
+import { toLocale } from "@/i18n/routing";
 import { getDb, type Database } from "@/server/db/client";
 import { accounts, rateLimits, sessions, users, verifications } from "@/server/db/schema";
 import { CODE_MINUTES, createCodeSender, type SendCode } from "./code-email";
@@ -131,7 +130,7 @@ export function createAuth({ db, env, sendCode, captchaVerifyUrl }: AuthOptions)
             await sendCode({
               email,
               code: otp,
-              locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+              locale: toLocale(locale),
             });
           } catch (error) {
             if (ctx?.request) failedSends.add(ctx.request);
