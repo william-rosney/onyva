@@ -2,7 +2,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { getEnv } from "@/config/env";
 import { Link } from "@/i18n/navigation";
+import { listGroups } from "@/server/access";
 import { getAccount } from "@/server/auth/session";
+import { getDb } from "@/server/db/client";
 import { SignOutButton } from "./sign-out-button";
 import { TryDemoButton } from "./try-demo-button";
 
@@ -23,7 +25,8 @@ export default async function HomePage() {
         <p className="mt-6 max-w-prose text-lg">{t("description")}</p>
         {account ? (
           <div className="mt-8">
-            <p className="break-words">{t("signedInAs", { email: account.email })}</p>
+            <MyGroups userId={account.id} />
+            <p className="mt-10 break-words">{t("signedInAs", { email: account.email })}</p>
             <SignOutButton />
           </div>
         ) : (
@@ -48,5 +51,40 @@ export default async function HomePage() {
         {t("otherLocale")}
       </Link>
     </main>
+  );
+}
+
+async function MyGroups({ userId }: { userId: string }) {
+  const t = await getTranslations("Home");
+  const groups = await listGroups(getDb(), userId);
+  return (
+    <section aria-labelledby="my-groups">
+      <h2 id="my-groups" className="font-display text-2xl font-extrabold">
+        {t("myGroups")}
+      </h2>
+      {groups.length === 0 ? (
+        <p className="mt-3 max-w-prose">{t("noGroup")}</p>
+      ) : (
+        <ul className="mt-3 grid gap-3">
+          {groups.map(({ id, name, role }) => (
+            <li key={id}>
+              <Link
+                href={`/groups/${id}`}
+                className="border-ink flex min-h-14 items-center justify-between gap-4 rounded-2xl border-2 bg-white px-5 py-3 text-lg font-bold"
+              >
+                <span className="min-w-0 wrap-anywhere">{name}</span>
+                {role === "admin" && <span className="text-sm font-semibold">{t("admin")}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        href="/groups/new"
+        className="bg-ink mt-6 inline-flex min-h-12 items-center rounded-full px-6 py-3 text-lg font-semibold text-white"
+      >
+        {t("createGroup")}
+      </Link>
+    </section>
   );
 }

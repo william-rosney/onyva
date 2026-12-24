@@ -4,6 +4,7 @@ import { getEnv } from "@/config/env";
 import { Link, redirect } from "@/i18n/navigation";
 import { CODE_MINUTES } from "@/server/auth/code-email";
 import { getAccount } from "@/server/auth/session";
+import { afterSignIn, readToken } from "../invitations/invitation-href";
 import { SignInForm } from "./sign-in-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SignInPage({ searchParams }: PageProps<"/[locale]/sign-in">) {
   const locale = await getLocale();
-  if (await getAccount()) redirect({ href: "/", locale });
+  const { error, invitation: token } = await searchParams;
+  const invitation = readToken(token);
+  if (await getAccount()) redirect({ href: afterSignIn(invitation) || "/", locale });
   const t = await getTranslations("SignIn");
   const env = getEnv();
 
@@ -29,7 +32,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
         codeMinutes={CODE_MINUTES}
         hasGoogle={Boolean(env.GOOGLE_CLIENT_ID)}
         // Google, or Better Auth on its behalf, comes back here with an error in the address.
-        googleFailed={(await searchParams).error !== undefined}
+        googleFailed={error !== undefined}
+        invitation={invitation}
       />
     </main>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { dayOf, monthOf, weekOf } from "@/lib/calendar";
+import { allowsInvitation } from "@/server/access";
 import { proposeHref, readPosition } from "../calendar-href";
 import { LinkPending } from "../link-pending";
 import { LiveUpdates } from "../live-updates";
@@ -13,6 +14,9 @@ import { MonthGrid } from "./month-grid";
 import { PeriodNav } from "./period-nav";
 import { WeekGrid } from "./week-grid";
 import { WeekList } from "./week-list";
+
+const navLink =
+  "relative inline-flex min-h-11 items-center pr-6 font-semibold underline underline-offset-4";
 
 type Props = PageProps<"/[locale]/groups/[groupId]">;
 
@@ -54,6 +58,20 @@ export default async function CalendarPage({ params, searchParams }: Props) {
             <LinkPending />
           </Link>
         </div>
+        {!group.expiresAt && (
+          <nav aria-label={group.name} className="mt-2 flex flex-wrap gap-x-6">
+            <Link href="/" className={navLink}>
+              {t("switchGroup")}
+              <LinkPending />
+            </Link>
+            {allowsInvitation(group.me, group) && (
+              <Link href={`/groups/${groupId}/invitation`} className={navLink}>
+                {t("invite")}
+                <LinkPending />
+              </Link>
+            )}
+          </nav>
+        )}
         {group.expiresAt && (
           <div className="bg-sun mt-4 grid gap-3 rounded-lg p-3 text-sm">
             <p>{t("demoNotice")}</p>

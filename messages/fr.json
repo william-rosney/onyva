@@ -7,7 +7,11 @@
     "signedInAs": "Vous êtes connecté avec {email}.",
     "signOut": "Se déconnecter",
     "signingOut": "Déconnexion…",
-    "signOutFailed": "La déconnexion n'a pas abouti. Réessayez dans un instant."
+    "signOutFailed": "La déconnexion n'a pas abouti. Réessayez dans un instant.",
+    "myGroups": "Mes groupes",
+    "noGroup": "Vous n'êtes dans aucun groupe pour l'instant. Créez-en un, ou ouvrez le lien d'invitation que vous avez reçu.",
+    "admin": "Admin",
+    "createGroup": "Créer un groupe"
   },
   "SignIn": {
     "title": "Se connecter",
@@ -34,6 +38,68 @@
       "sendFailed": "Le code n'a pas pu être envoyé. Réessayez dans un instant.",
       "failed": "La connexion n'a pas abouti. Réessayez dans un instant.",
       "google": "La connexion avec Google n'a pas abouti. Réessayez, ou recevez un code par email."
+    }
+  },
+  "GroupForm": {
+    "title": "Créer un groupe",
+    "description": "Vous en serez l'admin, et pourrez ensuite inviter des personnes avec un lien.",
+    "name": "Nom du groupe",
+    "memberName": "Votre nom",
+    "memberNameHint": "C'est ainsi que les autres membres vous verront dans ce groupe.",
+    "timezone": "Fuseau horaire",
+    "timezoneHint": "Toutes les heures du groupe y sont affichées, où que soit chaque personne.",
+    "chooseTimezone": "Choisissez un fuseau horaire",
+    "create": "Créer le groupe",
+    "saving": "Création…",
+    "leave": "Quitter sans créer",
+    "failed": "Le groupe n'a pas pu être créé. Réessayez dans un instant.",
+    "errors": {
+      "nameRequired": "Donnez un nom au groupe.",
+      "nameTooLong": "Utilisez 80 caractères au maximum.",
+      "memberNameRequired": "Saisissez votre nom.",
+      "memberNameTooLong": "Utilisez 60 caractères au maximum.",
+      "timezoneInvalid": "Choisissez un fuseau horaire."
+    }
+  },
+  "Invitation": {
+    "title": "Inviter des personnes",
+    "back": "Retour au calendrier",
+    "description": "Toute personne qui ouvre le lien peut rejoindre {group}. Envoyez-le seulement aux personnes que vous voulez dans le groupe.",
+    "none": "Il n'y a pas de lien actif.",
+    "create": "Créer un lien",
+    "creating": "Création…",
+    "link": "Lien d'invitation",
+    "expires": "Il fonctionne jusqu'au {date}.",
+    "copy": "Copier le lien",
+    "copied": "Le lien est copié.",
+    "copyFailed": "Le lien n'a pas pu être copié. Il est sélectionné : copiez-le à la main.",
+    "revoke": "Révoquer le lien",
+    "confirmRevoke": "Révoquer ce lien ?",
+    "revokeEffect": "Il cesse aussitôt de fonctionner. Les personnes déjà arrivées restent dans le groupe.",
+    "confirm": "Oui, le révoquer",
+    "keep": "Non, le garder",
+    "revoking": "Révocation…",
+    "nowCreated": "Le lien est prêt.",
+    "nowRevoked": "Le lien est révoqué.",
+    "failed": "Le changement n'a pas pu être enregistré. Réessayez dans un instant."
+  },
+  "Join": {
+    "pageTitle": "Invitation",
+    "title": "Rejoindre {group}",
+    "description": "Ce groupe vous invite. Voyez ce qui est prévu, proposez des activités et dites si vous venez.",
+    "signInFirst": "Connectez-vous pour le rejoindre. Vous reviendrez ensuite ici.",
+    "signIn": "Se connecter pour rejoindre",
+    "name": "Votre nom",
+    "nameHint": "C'est ainsi que les autres membres vous verront dans ce groupe.",
+    "join": "Rejoindre le groupe",
+    "joining": "Arrivée dans le groupe…",
+    "failed": "Vous n'avez pas pu rejoindre le groupe. Réessayez dans un instant.",
+    "closedTitle": "Cette invitation ne fonctionne plus",
+    "closed": "Ce lien a expiré ou a été révoqué. Demandez-en un nouveau à un admin du groupe.",
+    "home": "Retour à l'accueil",
+    "errors": {
+      "nameRequired": "Saisissez votre nom.",
+      "nameTooLong": "Utilisez 60 caractères au maximum."
     }
   },
   "CodeEmail": {
@@ -84,7 +150,9 @@
     "travel": "{duration} de trajet avant",
     "travelKey": "Temps de trajet avant l'activité",
     "loading": "Ouverture du calendrier…",
-    "propose": "Proposer une activité"
+    "propose": "Proposer une activité",
+    "switchGroup": "Changer de groupe",
+    "invite": "Inviter"
   },
   "Activity": {
     "back": "Retour au calendrier",

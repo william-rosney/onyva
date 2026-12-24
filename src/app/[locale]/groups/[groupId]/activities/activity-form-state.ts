@@ -1,4 +1,5 @@
 import type { Messages } from "next-intl";
+import type { FormState } from "../../../use-kept-form";
 
 export type ActivityField =
   "title" | "description" | "date" | "time" | "place" | "link" | "cost" | "travel";
@@ -10,9 +11,4 @@ export type ActivityFormErrors = Partial<
   Record<ActivityField, keyof Messages["ActivityForm"]["errors"]>
 >;
 
-export type ActivityFormState = {
-  values: ActivityFormValues;
-  errors?: ActivityFormErrors;
-  /** Why nothing was saved, when no field is to blame. */
-  failure?: "closed" | "failed";
-};
+export type ActivityFormState = FormState<ActivityFormValues, ActivityFormErrors, "closed">;

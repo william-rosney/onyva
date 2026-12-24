@@ -1,4 +1,5 @@
 import type messages from "../../../../messages/en.json";
+import { afterSignIn, signInHref } from "../invitations/invitation-href";
 
 export type SignInError = keyof (typeof messages)["SignIn"]["errors"];
 
@@ -43,12 +44,12 @@ export async function submitCode(email: string, code: string) {
   throw new SignInFailure(CODE_ERRORS[error] ?? "failed");
 }
 
-/** Returns Google's address, where the person continues. */
-export async function startGoogle(locale: string): Promise<string> {
+/** Returns Google's address, where the person continues. `invitation` is the one they came with. */
+export async function startGoogle(locale: string, invitation: string | null): Promise<string> {
   const response = await post("/sign-in/social", {
     provider: "google",
-    callbackURL: `/${locale}`,
-    errorCallbackURL: `/${locale}/sign-in`,
+    callbackURL: `/${locale}${afterSignIn(invitation)}`,
+    errorCallbackURL: `/${locale}${signInHref(invitation)}`,
     disableRedirect: true,
   });
   if (response.status === 429) throw new SignInFailure("tooMany");

@@ -1,7 +1,15 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { createDb } from "@/server/db/client";
-import { activities, groups, members, sessions, users, votes } from "@/server/db/schema";
+import {
+  activities,
+  groups,
+  invitations,
+  members,
+  sessions,
+  users,
+  votes,
+} from "@/server/db/schema";
 import {
   AccessDenied,
   allowedChanges,
@@ -9,16 +17,24 @@ import {
   cancelActivity,
   castVote,
   ChangeClosed,
+  createGroup as startGroup,
+  createInvitation,
   deleteExpiredDemos,
   editActivity,
   followGroup,
+  InvitationClosed,
+  joinGroup,
   listActivities,
+  listGroups,
   listMembers,
   openDemoGroup,
+  openInvitation,
   proposeActivity,
   readActivity,
   readGroup,
+  readInvitation,
   restoreActivity,
+  revokeInvitation,
   StartsInPast,
   viewAs,
   VotingClosed,
@@ -92,6 +108,9 @@ const operations = {
   followGroup: (userId: string, groupId: string) =>
     followGroup(db, userId, groupId, { onChange: () => {}, onRefused: () => {} }),
   viewAs: (userId: string, groupId: string) => viewAs(db, userId, groupId, "member"),
+  readInvitation: (userId: string, groupId: string) => readInvitation(db, userId, groupId),
+  createInvitation: (userId: string, groupId: string) => createInvitation(db, userId, groupId),
+  revokeInvitation: (userId: string, groupId: string) => revokeInvitation(db, userId, groupId),
 };
 
 async function contentsOf(groupId: string) {
@@ -99,6 +118,7 @@ async function contentsOf(groupId: string) {
     members: await db.select().from(members).where(eq(members.groupId, groupId)),
     activities: await db.select().from(activities).where(eq(activities.groupId, groupId)),
     votes: await db.select().from(votes).where(eq(votes.groupId, groupId)),
+    invitations: await db.select().from(invitations).where(eq(invitations.groupId, groupId)),
   };
 }
 
@@ -603,11 +623,181 @@ describe("Demo Groups", () => {
     expect(await db.$count(users, eq(users.id, old.userId))).toBe(0);
     expect(await left(sessions, old.userId)).toBe(0);
     expect(await db.$count(groups, eq(groups.id, old.groupId))).toBe(0);
-    expect(await contentsOf(old.groupId)).toEqual({ members: [], activities: [], votes: [] });
+    expect(await contentsOf(old.groupId)).toEqual({
+      members: [],
+      activities: [],
+      votes: [],
+      invitations: [],
+    });
 
     expect(await left(sessions, recent.userId)).toBe(1);
     expect((await listActivities(db, recent.userId, recent.groupId)).length).toBeGreaterThan(0);
     expect(await db.$count(users, eq(users.id, oldAccount))).toBe(1);
+  });
+});
+
+describe("creating a Group", () => {
+  const input = { name: "Climbers", timezone: "America/New_York", memberName: "Ada" };
+
+  it("makes the caller its only Member, as Admin, in the chosen timezone", async () => {
+    const userId = await createUser();
+    const { id } = await startGroup(db, userId, input);
+    expect(await readGroup(db, userId, id)).toMatchObject({
+      name: "Climbers",
+      timezone: "America/New_York",
+      expiresAt: null,
+      me: { role: "admin" },
+    });
+    expect(await listMembers(db, userId, id)).toMatchObject([{ name: "Ada", role: "admin" }]);
+  });
+
+  it("is refused without an account", async () => {
+    const count = await db.$count(groups, eq(groups.name, "Refused"));
+    for (const caller of [await createUser({ isAnonymous: true }), crypto.randomUUID()]) {
+      await expect(startGroup(db, caller, { ...input, name: "Refused" })).rejects.toThrow(
+        AccessDenied,
+      );
+    }
+    expect(await db.$count(groups, eq(groups.name, "Refused"))).toBe(count);
+  });
+
+  it("refuses an empty name and an unknown timezone", async () => {
+    const userId = await createUser();
+    for (const wrong of [{ name: " " }, { memberName: "" }, { timezone: "Europe/Atlantis" }]) {
+      await expect(startGroup(db, userId, { ...input, ...wrong })).rejects.toThrow();
+    }
+    expect(await listGroups(db, userId)).toEqual([]);
+  });
+});
+
+describe("listing one's Groups", () => {
+  it("gives each person theirs only, with their role", async () => {
+    const [first, second] = [await createGroup(), await createGroup()];
+    await createMember(second.groupId, { userId: first.adminUser });
+    const list = await listGroups(db, first.adminUser);
+    expect(new Map(list.map(({ id, role }) => [id, role]))).toEqual(
+      new Map([
+        [first.groupId, "admin"],
+        [second.groupId, "member"],
+      ]),
+    );
+    expect(await listGroups(db, await createUser())).toEqual([]);
+  });
+
+  it("is refused without an account", async () => {
+    const visitor = await createUser({ isAnonymous: true });
+    await expect(listGroups(db, visitor)).rejects.toThrow(AccessDenied);
+  });
+});
+
+describe("inviting", () => {
+  const manage = { readInvitation, createInvitation, revokeInvitation };
+
+  async function invite(group: typeof own) {
+    await createInvitation(db, group.adminUser, group.groupId);
+    return (await readInvitation(db, group.adminUser, group.groupId))!;
+  }
+  const expire = (groupId: string) =>
+    db
+      .update(invitations)
+      .set({ expiresAt: inHours(-1) })
+      .where(eq(invitations.groupId, groupId));
+
+  /** The link is refused to a stranger, signed in or not, and lets nobody in. */
+  async function expectClosed(token: string) {
+    const stranger = await createUser();
+    await expect(openInvitation(db, null, token)).rejects.toThrow(InvitationClosed);
+    await expect(openInvitation(db, stranger, token)).rejects.toThrow(InvitationClosed);
+    await expect(joinGroup(db, stranger, token, "Ada")).rejects.toThrow(InvitationClosed);
+    expect(await listGroups(db, stranger)).toEqual([]);
+  }
+
+  it("gives an Admin a link that lasts 7 days, then lets them revoke it", async () => {
+    const group = await createGroup();
+    expect(await readInvitation(db, group.adminUser, group.groupId)).toBeNull();
+    const { token, expiresAt } = await invite(group);
+    expect(token).toMatch(/^[\w-]{32}$/);
+    expect(Math.abs(expiresAt.getTime() - inHours(7 * 24).getTime())).toBeLessThan(HOUR + 60_000);
+    await revokeInvitation(db, group.adminUser, group.groupId);
+    expect(await readInvitation(db, group.adminUser, group.groupId)).toBeNull();
+    await expectClosed(token);
+  });
+
+  it.each(Object.entries(manage))("is refused to a Member (%s)", async (_name, run) => {
+    const group = await createGroup();
+    await invite(group);
+    const before = await contentsOf(group.groupId);
+    await expect(run(db, group.memberUser, group.groupId)).rejects.toThrow(AccessDenied);
+    expect(await contentsOf(group.groupId)).toEqual(before);
+  });
+
+  it("is refused in a Demo Group, even to its Admin, and a link to one opens nothing", async () => {
+    const userId = await createUser({ isAnonymous: true });
+    const visitor = { userId, sessionExpiresAt: inHours(24) };
+    const { groupId } = await openDemoGroup(db, visitor, { locale: "en", timezone: "UTC" });
+    for (const run of Object.values(manage)) {
+      await expect(run(db, userId, groupId)).rejects.toThrow(AccessDenied);
+    }
+    expect((await contentsOf(groupId)).invitations).toEqual([]);
+
+    const token = crypto.randomUUID();
+    await db.insert(invitations).values({ groupId, token, expiresAt: inHours(1) });
+    await expectClosed(token);
+  });
+
+  it("lets several people join with the same link, as Members", async () => {
+    const group = await createGroup();
+    const { token } = await invite(group);
+    for (const name of ["Ada", "Grace"]) {
+      const userId = await createUser();
+      expect(await openInvitation(db, null, token)).toEqual({
+        groupId: group.groupId,
+        groupName: "Cousins",
+        isMember: false,
+      });
+      expect(await joinGroup(db, userId, token, ` ${name} `)).toEqual({ groupId: group.groupId });
+      expect((await readGroup(db, userId, group.groupId)).me.role).toBe("member");
+      expect((await openInvitation(db, userId, token)).isMember).toBe(true);
+    }
+    const names = (await listMembers(db, group.adminUser, group.groupId)).map(({ name }) => name);
+    expect(names).toEqual(expect.arrayContaining(["Ada", "Grace"]));
+  });
+
+  it("changes nothing for someone who is already a Member, even when asked twice at once", async () => {
+    const group = await createGroup();
+    const { token } = await invite(group);
+    const before = await contentsOf(group.groupId);
+    await joinGroup(db, group.adminUser, token, "Another name");
+    expect(await contentsOf(group.groupId)).toEqual(before);
+
+    const userId = await createUser();
+    await Promise.all([1, 2, 3].map(() => joinGroup(db, userId, token, "Ada")));
+    expect(await db.$count(members, eq(members.userId, userId))).toBe(1);
+  });
+
+  it("refuses to join without an account, or without a name", async () => {
+    const group = await createGroup();
+    const { token } = await invite(group);
+    const before = await contentsOf(group.groupId);
+    const visitor = await createUser({ isAnonymous: true });
+    await expect(joinGroup(db, visitor, token, "Ada")).rejects.toThrow(AccessDenied);
+    await expect(joinGroup(db, await createUser(), token, " ")).rejects.toThrow();
+    expect(await contentsOf(group.groupId)).toEqual(before);
+  });
+
+  it("refuses a link that has expired, was replaced, or never existed", async () => {
+    const group = await createGroup();
+    const { token: expired } = await invite(group);
+    await expire(group.groupId);
+    expect(await readInvitation(db, group.adminUser, group.groupId)).toBeNull();
+    await expectClosed(expired);
+
+    const { token: replaced } = await invite(group);
+    const { token: current } = await invite(group);
+    await expectClosed(expired);
+    await expectClosed(replaced);
+    await expectClosed("unknown");
+    await expect(openInvitation(db, null, current)).resolves.toMatchObject({ isMember: false });
   });
 });
 
