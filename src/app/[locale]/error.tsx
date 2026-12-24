@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
+import { primaryButtonClass } from "./button";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useTranslations("Error");
@@ -22,7 +23,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
           type="button"
           onClick={() => startTransition(retry)}
           disabled={isPending}
-          className="bg-ink min-h-12 rounded-full px-6 py-3 text-lg font-semibold text-white"
+          className={primaryButtonClass}
         >
           {isPending ? t("retrying") : t("retry")}
         </button>
