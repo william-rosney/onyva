@@ -1,8 +1,7 @@
 "use server";
 
-import { hasLocale } from "next-intl";
 import { redirect } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { toLocale } from "@/i18n/routing";
 import { InvitationClosed, joinGroup, memberName } from "@/server/access";
 import { getDb } from "@/server/db/client";
 import { getUserId, orNotFound } from "../../groups/[groupId]/load";
@@ -33,7 +32,7 @@ export async function submitJoin(
   return redirect(
     {
       href: `/groups/${groupId}`,
-      locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+      locale: toLocale(locale),
     },
     "replace",
   );

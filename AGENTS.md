@@ -16,6 +16,7 @@ A Group proposes Activities on a shared Calendar and its Members vote on whether
 - **French and English ship together.** Add UI copy in both languages in the same change. Code, comments, commits and docs are in English.
 - **Migrations are generated.** Edit `src/server/db/schema.ts`, then run `pnpm db:generate --name <change>`. A migration already on `main` is never edited; add another.
 - **Deprecated code is migrated, not silenced.** Lint rejects it and names the replacement. If you cannot migrate, say why next to the `eslint-disable`.
+- **Repeated logic is shared.** At the third use, extract it to one module and migrate every existing copy in the same pull request.
 - **Mobile first.** Check each screen at 375px before desktop.
 
 ## Workflow

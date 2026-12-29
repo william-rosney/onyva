@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { Link } from "@/i18n/navigation";
+import { primaryButtonClass } from "../../button";
 import { Field } from "../../field";
 import { useKeptForm } from "../../use-kept-form";
 import type {
@@ -74,11 +75,7 @@ export function GroupForm({
           {failure && t(failure)}
         </p>
         <div className="flex flex-wrap items-center gap-6">
-          <button
-            type="submit"
-            disabled={isPending}
-            className="bg-ink min-h-12 rounded-full px-6 py-3 text-lg font-semibold text-white disabled:opacity-70"
-          >
+          <button type="submit" disabled={isPending} className={primaryButtonClass}>
             {t(isPending ? "saving" : "create")}
           </button>
           <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">

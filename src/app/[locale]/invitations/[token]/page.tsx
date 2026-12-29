@@ -4,6 +4,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { InvitationClosed, openInvitation } from "@/server/access";
 import { getAccount } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
+import { primaryButtonClass } from "../../button";
 import { signInHref } from "../invitation-href";
 import { submitJoin } from "./actions";
 import { JoinForm } from "./join-form";
@@ -52,7 +53,7 @@ export default async function InvitationPage({ params }: Props) {
           <p className="mt-4">{t("signInFirst")}</p>
           <Link
             href={signInHref(token)}
-            className="bg-ink mt-6 inline-flex min-h-12 items-center rounded-full px-6 py-3 text-lg font-semibold text-white"
+            className={`${primaryButtonClass} mt-6 inline-flex items-center`}
           >
             {t("signIn")}
           </Link>

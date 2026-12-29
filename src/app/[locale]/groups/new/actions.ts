@@ -1,8 +1,7 @@
 "use server";
 
-import { hasLocale } from "next-intl";
 import { redirect } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { toLocale } from "@/i18n/routing";
 import { createGroup } from "@/server/access";
 import { getDb } from "@/server/db/client";
 import { getUserId, orNotFound } from "../[groupId]/load";
@@ -20,7 +19,7 @@ export async function submitGroup(
   return redirect(
     {
       href: `/groups/${id}`,
-      locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+      locale: toLocale(locale),
     },
     // Going back must not reopen a form that is already saved.
     "replace",

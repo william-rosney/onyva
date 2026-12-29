@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { getCaptchaToken } from "@/lib/turnstile";
+import { primaryButtonClass } from "./button";
 import { openDemo } from "./demo-actions";
 
 class TooManyDemos extends Error {}
@@ -50,12 +51,7 @@ export function TryDemoButton({ siteKey }: { siteKey: string }) {
 
   return (
     <div className="mt-8">
-      <button
-        type="button"
-        onClick={tryDemo}
-        disabled={isPending}
-        className="bg-ink focus-visible:outline-ink min-h-12 rounded-full px-6 py-3 text-lg font-semibold text-white focus-visible:outline-3 focus-visible:outline-offset-3 disabled:opacity-70"
-      >
+      <button type="button" onClick={tryDemo} disabled={isPending} className={primaryButtonClass}>
         {isPending ? t("opening") : t("try")}
       </button>
       <p className="mt-3 text-sm">{t("notice")}</p>

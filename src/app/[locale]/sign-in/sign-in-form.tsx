@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition, type SubmitEvent } from "react";
 import { z } from "zod";
 import { getCaptchaToken } from "@/lib/turnstile";
+import { primaryButtonClass } from "../button";
 import { Field } from "../field";
 import { afterSignIn } from "../invitations/invitation-href";
 import {
@@ -18,8 +19,6 @@ import {
 const EMAIL_ERRORS: SignInError[] = ["emailInvalid"];
 const CODE_ERRORS: SignInError[] = ["codeFormat", "codeWrong", "codeExpired", "codeLocked"];
 
-const primary =
-  "bg-ink min-h-12 rounded-full px-6 py-3 text-lg font-semibold text-white disabled:opacity-70";
 const secondary = "min-h-11 underline underline-offset-4 disabled:opacity-70";
 
 export function SignInForm({
@@ -144,7 +143,7 @@ export function SignInForm({
         <p role="alert" className="text-crimson font-semibold empty:hidden">
           {error && !isFieldError && t(`errors.${error}`)}
         </p>
-        <button type="submit" disabled={isPending} className={primary}>
+        <button type="submit" disabled={isPending} className={primaryButtonClass}>
           {sentTo
             ? t(isPending ? "checking" : "submitCode")
             : t(isPending ? "sending" : "sendCode")}

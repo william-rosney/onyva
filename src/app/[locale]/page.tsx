@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { listGroups } from "@/server/access";
 import { getAccount } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
+import { primaryButtonClass } from "./button";
 import { SignOutButton } from "./sign-out-button";
 import { TryDemoButton } from "./try-demo-button";
 
@@ -79,10 +80,7 @@ async function MyGroups({ userId }: { userId: string }) {
           ))}
         </ul>
       )}
-      <Link
-        href="/groups/new"
-        className="bg-ink mt-6 inline-flex min-h-12 items-center rounded-full px-6 py-3 text-lg font-semibold text-white"
-      >
+      <Link href="/groups/new" className={`${primaryButtonClass} mt-6 inline-flex items-center`}>
         {t("createGroup")}
       </Link>
     </section>

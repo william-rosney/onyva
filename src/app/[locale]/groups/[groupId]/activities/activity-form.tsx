@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { ActivityField, ActivityFormState, ActivityFormValues } from "./activity-form-state";
+import { primaryButtonClass } from "../../../button";
 import { Field } from "../../../field";
 import { useKeptForm } from "../../../use-kept-form";
 import { IllustrationPicker } from "./illustration-picker";
@@ -77,11 +78,7 @@ export function ActivityForm({
           {failure && t(failure)}
         </p>
         <div className="flex flex-wrap items-center gap-6">
-          <button
-            type="submit"
-            disabled={isPending}
-            className="bg-ink min-h-12 rounded-full px-6 py-3 text-lg font-semibold text-white disabled:opacity-70"
-          >
+          <button type="submit" disabled={isPending} className={primaryButtonClass}>
             {isPending ? t("saving") : t(mode === "propose" ? "propose" : "save")}
           </button>
           <Link
