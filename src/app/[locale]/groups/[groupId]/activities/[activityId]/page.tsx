@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
 import { dayOf } from "@/lib/calendar";
 import { allowedChanges, allowedVoters } from "@/server/access";
 import { activityColors, ActivityIllustration } from "../../activity-look";
+import { BackLink } from "../../back-link";
 import { calendarHref, readPosition } from "../../calendar-href";
 import { CancelledTag } from "../../cancelled-tag";
-import { LinkPending } from "../../link-pending";
 import { LiveUpdates } from "../../live-updates";
 import { loadActivity, loadGroup, loadMembers, type Activity, type Group } from "../../load";
 import { MemberFace } from "../../member-face";
@@ -61,13 +60,7 @@ function ActivityDetails({
   return (
     <main className="mx-auto max-w-6xl p-5 pb-12 lg:p-8">
       <LiveUpdates groupId={group.id} />
-      <Link
-        href={backHref}
-        className="relative inline-flex min-h-11 items-center gap-2 pr-8 font-semibold underline underline-offset-4"
-      >
-        <span aria-hidden="true">←</span> {t("back")}
-        <LinkPending />
-      </Link>
+      <BackLink href={backHref}>{t("back")}</BackLink>
       {group.expiresAt && (
         <div className="bg-sun mt-2 rounded-lg p-3 text-sm">
           <ViewAs groupId={group.id} role={group.me.role} />
@@ -199,8 +192,12 @@ function Answers({
         {zones.map(({ answer, colors }) => {
           const group = byAnswer.get(answer) ?? [];
           return (
-            <section key={answer} className={`rounded-2xl p-4 ${colors}`}>
-              <h3 className="font-bold">
+            <section
+              key={answer}
+              aria-labelledby={`answer-${answer}`}
+              className={`rounded-2xl p-4 ${colors}`}
+            >
+              <h3 id={`answer-${answer}`} className="font-bold">
                 {t(`answers.${answer}`)} ({group.length})
               </h3>
               {group.length > 0 && (

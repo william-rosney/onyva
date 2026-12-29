@@ -1,15 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { unstable_rethrow } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import type { ActivityChange } from "@/server/access";
+import { outlineButtonClass } from "../../../../button";
 import { editHref } from "../../calendar-href";
+import { ChangeOutcome, Confirmation } from "../../confirmation";
+import { useChange } from "../../use-change";
 import { setCancelled } from "../actions";
-
-const button =
-  "border-ink inline-flex min-h-11 items-center justify-center rounded-full border-2 px-5 font-semibold disabled:opacity-70";
 
 type Outcome = "nowCancelled" | "nowRestored" | "changeClosed" | "changeFailed";
 
@@ -24,91 +22,40 @@ export function ManageActivity({
   changes: ActivityChange[];
 }) {
   const t = useTranslations("Activity");
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome>();
-  const [isPending, startTransition] = useTransition();
-  const status = useRef<HTMLParagraphElement>(null);
-  const cancelButton = useRef<HTMLButtonElement>(null);
+  const { outcome, question, isPending, status, run, decline, asks } = useChange<Outcome, "cancel">(
+    "changeFailed",
+  );
 
-  function change(isCancelled: boolean) {
-    setOutcome(undefined);
-    startTransition(async () => {
-      let next: Outcome;
-      try {
-        const result = await setCancelled(groupId, activityId, isCancelled);
-        next = result === "closed" ? "changeClosed" : isCancelled ? "nowCancelled" : "nowRestored";
-      } catch (error) {
-        unstable_rethrow(error);
-        console.error(error);
-        next = "changeFailed";
-      }
-      startTransition(() => {
-        setOutcome(next);
-        setIsConfirming(false);
-      });
-      // The button that was pressed goes away, so the keyboard continues from the outcome.
-      status.current?.focus();
+  const change = (isCancelled: boolean) =>
+    run(async () => {
+      const result = await setCancelled(groupId, activityId, isCancelled);
+      if (result === "closed") return "changeClosed";
+      return isCancelled ? "nowCancelled" : "nowRestored";
     });
-  }
 
   if (changes.length === 0 && !outcome) return null;
   return (
     <div className="mt-4">
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className={outcome ? "mb-3 font-semibold" : "sr-only"}
-      >
-        {outcome && t(outcome)}
-      </p>
-      {isConfirming && changes.includes("cancel") ? (
-        <section aria-labelledby="confirm-cancel" className="border-ink rounded-2xl border-2 p-5">
-          <h2 id="confirm-cancel" className="text-lg font-bold">
-            {t("confirmCancel")}
-          </h2>
-          <p className="mt-1">{t("cancelEffect")}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              // Focus follows the question that replaces the button pressed.
-              autoFocus
-              disabled={isPending}
-              onClick={() => {
-                setIsConfirming(false);
-                requestAnimationFrame(() => cancelButton.current?.focus());
-              }}
-              className={button}
-            >
-              {t("keep")}
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => change(true)}
-              className={`${button} bg-ink text-white`}
-            >
-              {isPending ? t("saving") : t("confirm")}
-            </button>
-          </div>
-        </section>
+      <ChangeOutcome status={status}>{outcome && t(outcome)}</ChangeOutcome>
+      {question && changes.includes(question) ? (
+        <Confirmation
+          question={t("confirmCancel")}
+          effect={t("cancelEffect")}
+          decline={t("keep")}
+          accept={t(isPending ? "saving" : "confirm")}
+          isPending={isPending}
+          onDecline={decline}
+          onAccept={() => change(true)}
+        />
       ) : (
         <div className="flex flex-wrap gap-3">
           {changes.includes("edit") && (
-            <Link href={editHref(groupId, activityId)} className={button}>
+            <Link href={editHref(groupId, activityId)} className={outlineButtonClass}>
               {t("edit")}
             </Link>
           )}
           {changes.includes("cancel") && (
-            <button
-              ref={cancelButton}
-              type="button"
-              onClick={() => {
-                setOutcome(undefined);
-                setIsConfirming(true);
-              }}
-              className={button}
-            >
+            <button type="button" {...asks("cancel")} className={outlineButtonClass}>
               {t("cancel")}
             </button>
           )}
@@ -117,9 +64,9 @@ export function ManageActivity({
               type="button"
               disabled={isPending}
               onClick={() => change(false)}
-              className={button}
+              className={outlineButtonClass}
             >
-              {isPending ? t("saving") : t("restore")}
+              {t(isPending ? "saving" : "restore")}
             </button>
           )}
         </div>
