@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
 import { dayOf } from "@/lib/calendar";
 import { allowedChanges, allowedVoters } from "@/server/access";
 import { activityColors, ActivityIllustration } from "../../activity-look";
+import { BackLink } from "../../back-link";
 import { calendarHref, readPosition } from "../../calendar-href";
 import { CancelledTag } from "../../cancelled-tag";
-import { LinkPending } from "../../link-pending";
+import { DemoBanner } from "../../demo-banner";
 import { LiveUpdates } from "../../live-updates";
 import { loadActivity, loadGroup, loadMembers, type Activity, type Group } from "../../load";
 import { MemberFace } from "../../member-face";
 import { useDuration } from "../../use-duration";
-import { ViewAs } from "../../view-as";
 import { ManageActivity } from "./manage-activity";
 import { VoteForm } from "./vote-form";
 
@@ -61,18 +60,8 @@ function ActivityDetails({
   return (
     <main className="mx-auto max-w-6xl p-5 pb-12 lg:p-8">
       <LiveUpdates groupId={group.id} />
-      <Link
-        href={backHref}
-        className="relative inline-flex min-h-11 items-center gap-2 pr-8 font-semibold underline underline-offset-4"
-      >
-        <span aria-hidden="true">←</span> {t("back")}
-        <LinkPending />
-      </Link>
-      {group.expiresAt && (
-        <div className="bg-sun mt-2 rounded-lg p-3 text-sm">
-          <ViewAs groupId={group.id} role={group.me.role} />
-        </div>
-      )}
+      <BackLink href={backHref}>{t("back")}</BackLink>
+      <DemoBanner group={group} />
       <ManageActivity
         // A question or an outcome shown to one role must not come back after changing role.
         key={group.me.role}
@@ -174,7 +163,10 @@ const zones = [
   { answer: "none", colors: "border-2 border-dashed border-ink/60" },
 ] as const;
 
-/** Every Member's face, grouped by answer, with those who have not answered yet. */
+/**
+ * The faces of those who voted, grouped by answer, and of the Members who have not. On a past
+ * Activity, those who voted may have left the Group since.
+ */
 function Answers({
   group: { id: groupId, me },
   activity,
@@ -186,7 +178,13 @@ function Answers({
 }) {
   const t = useTranslations("Activity");
   const answers = new Map(activity.votes.map(({ memberId, answer }) => [memberId, answer]));
-  const byAnswer = Map.groupBy(members, ({ id }) => answers.get(id) ?? "none");
+  const faces = [
+    ...activity.votes.map(({ memberId, name, answer }) => ({ id: memberId, name, answer })),
+    ...members
+      .filter(({ id }) => !answers.has(id))
+      .map((member) => ({ ...member, answer: "none" })),
+  ];
+  const byAnswer = Map.groupBy(faces, ({ answer }) => answer);
   const voters = allowedVoters(me, activity, members)
     .map(({ id, name }) => ({ id, name, isMe: id === me.id, answer: answers.get(id) }))
     .sort((a, b) => Number(b.isMe) - Number(a.isMe));
@@ -199,8 +197,12 @@ function Answers({
         {zones.map(({ answer, colors }) => {
           const group = byAnswer.get(answer) ?? [];
           return (
-            <section key={answer} className={`rounded-2xl p-4 ${colors}`}>
-              <h3 className="font-bold">
+            <section
+              key={answer}
+              aria-labelledby={`answer-${answer}`}
+              className={`rounded-2xl p-4 ${colors}`}
+            >
+              <h3 id={`answer-${answer}`} className="font-bold">
                 {t(`answers.${answer}`)} ({group.length})
               </h3>
               {group.length > 0 && (

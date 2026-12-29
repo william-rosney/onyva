@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db/client";
 import { activities, activityIllustration, members, votes } from "@/server/db/schema";
-import { AccessDenied, isId, requireMembership, type Membership } from "./membership";
+import { AccessDenied, isId, lockMembers, requireMembership, type Membership } from "./membership";
 
 export type Illustration = (typeof activityIllustration.enumValues)[number];
 
@@ -20,6 +20,13 @@ const activityColumns = {
   proposedBy: { id: members.id, name: members.name },
 };
 
+/**
+ * Each Vote with the name of who cast it, who may be a Former Member: only their upcoming Votes go
+ * when they leave.
+ */
+const voteColumns = { memberId: votes.memberId, name: members.name, answer: votes.answer };
+const byVoter = [asc(members.name), asc(members.id)];
+
 /** All of a Group's Activities in order of date, each with its Votes. */
 export async function listActivities(db: Database, userId: string, groupId: string) {
   const { group } = await requireMembership(db, userId, groupId);
@@ -31,16 +38,19 @@ export async function listActivities(db: Database, userId: string, groupId: stri
       .where(eq(activities.groupId, group.id))
       .orderBy(asc(activities.startsAt), asc(activities.id)),
     db
-      .select({ activityId: votes.activityId, memberId: votes.memberId, answer: votes.answer })
+      .select({ activityId: votes.activityId, ...voteColumns })
       .from(votes)
-      .where(eq(votes.groupId, group.id)),
+      .innerJoin(members, eq(members.id, votes.memberId))
+      .where(eq(votes.groupId, group.id))
+      .orderBy(...byVoter),
   ]);
 
   const votesByActivity = Map.groupBy(voteRows, (vote) => vote.activityId);
   return activityRows.map((activity) => ({
     ...activity,
-    votes: (votesByActivity.get(activity.id) ?? []).map(({ memberId, answer }) => ({
+    votes: (votesByActivity.get(activity.id) ?? []).map(({ memberId, name, answer }) => ({
       memberId,
+      name,
       answer,
     })),
   }));
@@ -62,9 +72,11 @@ export async function readActivity(
       .innerJoin(members, eq(members.id, activities.proposedBy))
       .where(activityInGroup(group.id, activityId)),
     db
-      .select({ memberId: votes.memberId, answer: votes.answer })
+      .select(voteColumns)
       .from(votes)
-      .where(and(eq(votes.groupId, group.id), eq(votes.activityId, activityId))),
+      .innerJoin(members, eq(members.id, votes.memberId))
+      .where(and(eq(votes.groupId, group.id), eq(votes.activityId, activityId)))
+      .orderBy(...byVoter),
   ]);
   if (!activity) throw new AccessDenied();
   return { ...activity, votes: voteRows };
@@ -121,12 +133,16 @@ export async function proposeActivity(
   groupId: string,
   input: ActivityInput,
 ): Promise<{ id: string }> {
-  const { group, member } = await requireMembership(db, userId, groupId);
-  const [activity] = await db
-    .insert(activities)
-    .values({ ...toColumns(input), groupId: group.id, proposedBy: member.id })
-    .returning({ id: activities.id });
-  return activity!;
+  return db.transaction(async (tx) => {
+    // Nobody proposes from a place they are losing, by a removal or a takeover.
+    await lockMembers(tx, groupId, "share");
+    const { group, member } = await requireMembership(tx, userId, groupId);
+    const [activity] = await tx
+      .insert(activities)
+      .values({ ...toColumns(input), groupId: group.id, proposedBy: member.id })
+      .returning({ id: activities.id });
+    return activity!;
+  });
 }
 
 export type ActivityChange = "edit" | "cancel" | "restore";

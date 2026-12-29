@@ -4,6 +4,7 @@ import { dayToUtc, type Day } from "@/lib/calendar";
 import { ActivityIllustration } from "../activity-look";
 import { calendarHref, type CalendarView } from "../calendar-href";
 import type { CalendarActivity } from "./calendar-activity";
+import { textLinkClass } from "../../../text-link";
 
 /** Says that nothing is planned and leads to the closest Activity. Shows nothing otherwise. */
 export function EmptyPeriod({
@@ -37,7 +38,7 @@ export function EmptyPeriod({
         {closest && (
           <Link
             href={calendarHref(groupId, { view, date: closest.day })}
-            className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+            className={`${textLinkClass} mt-2 font-semibold`}
           >
             {t(next ? "goToNext" : "goToLast", {
               date: format.dateTime(dayToUtc(closest.day), {

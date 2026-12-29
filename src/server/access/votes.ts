@@ -3,7 +3,14 @@ import type { Database } from "@/server/db/client";
 import { activities, members, votes, type voteAnswer } from "@/server/db/schema";
 import { activityInGroup } from "./activities";
 import { announceChange } from "./live";
-import { AccessDenied, isId, requireMembership, type Membership } from "./membership";
+import {
+  AccessDenied,
+  isCurrentMember,
+  isId,
+  lockMembers,
+  requireMembership,
+  type Membership,
+} from "./membership";
 
 export type VoteAnswer = (typeof voteAnswer.enumValues)[number];
 
@@ -31,25 +38,28 @@ export async function castVote(
   groupId: string,
   vote: { activityId: string; memberId: string; answer: VoteAnswer },
 ): Promise<void> {
-  const { group, member } = await requireMembership(db, userId, groupId);
-  if (!isId(vote.activityId) || !isId(vote.memberId)) throw new AccessDenied();
-
-  if (vote.memberId !== member.id) {
-    if (member.role !== "admin") throw new AccessDenied();
-    const [represented] = await db
-      .select({ id: members.id })
-      .from(members)
-      .where(
-        and(
-          eq(members.id, vote.memberId),
-          eq(members.groupId, group.id),
-          eq(members.isRepresented, true),
-        ),
-      );
-    if (!represented) throw new AccessDenied();
-  }
-
   await db.transaction(async (tx) => {
+    // Nobody is removed, loses their role or takes over a place between these checks and the Vote.
+    await lockMembers(tx, groupId, "share");
+    const { group, member } = await requireMembership(tx, userId, groupId);
+    if (!isId(vote.activityId) || !isId(vote.memberId)) throw new AccessDenied();
+
+    if (vote.memberId !== member.id) {
+      if (member.role !== "admin") throw new AccessDenied();
+      const [represented] = await tx
+        .select({ id: members.id })
+        .from(members)
+        .where(
+          and(
+            eq(members.id, vote.memberId),
+            eq(members.groupId, group.id),
+            eq(members.isRepresented, true),
+            isCurrentMember,
+          ),
+        );
+      if (!represented) throw new AccessDenied();
+    }
+
     // The lock keeps the Activity from being Cancelled between this check and the Vote.
     const [activity] = await tx
       .select({

@@ -9,10 +9,10 @@ const FIRST_RETRY = 1_000;
 const LAST_RETRY = 30_000;
 
 /**
- * Shows the page again each time the Group's Votes change. Every connection starts with a
+ * Shows the page again each time the Group's Votes or Members change. Every connection starts with a
  * "change", so whatever happened while the browser was offline is caught up on.
  *
- * It belongs on the pages that show Votes, not in the layout, so forms are never refreshed.
+ * It belongs on the pages that show Votes or Members, not in the layout, so forms are never refreshed.
  */
 export function LiveUpdates({ groupId }: { groupId: string }) {
   const router = useRouter();

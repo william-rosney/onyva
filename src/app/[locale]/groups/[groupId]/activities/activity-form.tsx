@@ -7,6 +7,7 @@ import { primaryButtonClass } from "../../../button";
 import { Field } from "../../../field";
 import { useKeptForm } from "../../../use-kept-form";
 import { IllustrationPicker } from "./illustration-picker";
+import { textLinkClass } from "../../../text-link";
 
 type Submit = (state: ActivityFormState, formData: FormData) => Promise<ActivityFormState>;
 
@@ -81,10 +82,7 @@ export function ActivityForm({
           <button type="submit" disabled={isPending} className={primaryButtonClass}>
             {isPending ? t("saving") : t(mode === "propose" ? "propose" : "save")}
           </button>
-          <Link
-            href={leaveHref}
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
+          <Link href={leaveHref} className={textLinkClass}>
             {t("leave")}
           </Link>
         </div>

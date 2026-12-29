@@ -2,25 +2,20 @@
 
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
-import { InvitationClosed, joinGroup, memberName } from "@/server/access";
+import { InvitationClosed, joinGroup } from "@/server/access";
 import { getDb } from "@/server/db/client";
 import { getUserId, orNotFound } from "../../groups/[groupId]/load";
-import type { JoinFormState } from "./join-form";
+import { readMemberName, type MemberNameState } from "../../member-name-form-data";
 
 /** Joins the Group, then opens its Calendar. */
 export async function submitJoin(
   token: string,
   locale: string,
-  _state: JoinFormState,
+  _state: MemberNameState,
   formData: FormData,
-): Promise<JoinFormState> {
-  const typed = formData.get("name");
-  const values = { name: typeof typed === "string" ? typed.trim() : "" };
-  const { error } = memberName.safeParse(values.name);
-  if (error) {
-    const isTooLong = error.issues[0]?.code === "too_big";
-    return { values, errors: { name: isTooLong ? "nameTooLong" : "nameRequired" } };
-  }
+): Promise<MemberNameState> {
+  const { values, errors } = readMemberName(formData);
+  if (errors) return { values, errors };
 
   let groupId: string;
   try {

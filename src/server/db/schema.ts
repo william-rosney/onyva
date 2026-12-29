@@ -122,13 +122,18 @@ export const members = pgTable(
     groupId: uuid()
       .notNull()
       .references(() => groups.id, { onDelete: "cascade" }),
-    /** Null for a Represented Member and for the fictional Members of a Demo Group. */
+    /**
+     * Null for a Represented Member and for the fictional Members of a Demo Group. A Former Member
+     * keeps theirs, to find the name an account left behind and the place they may come back to.
+     */
     userId: uuid().references(() => users.id),
     name: text().notNull(),
     role: memberRole().notNull().default("member"),
     /** True for a Represented Member, whose Votes an Admin casts. */
     isRepresented: boolean().notNull().default(false),
     createdAt: instant().notNull().defaultNow(),
+    /** Set only on a Former Member. The row stays, as their Activities point to it. */
+    leftAt: instant(),
   },
   (t) => [
     unique().on(t.groupId, t.userId),
@@ -138,6 +143,7 @@ export const members = pgTable(
       "members_represented_no_account",
       sql`not (${t.isRepresented} and ${t.userId} is not null)`,
     ),
+    check("members_represented_not_admin", sql`not (${t.isRepresented} and ${t.role} = 'admin')`),
   ],
 );
 
@@ -151,6 +157,25 @@ export const invitations = pgTable("invitations", {
   expiresAt: instant().notNull(),
   createdAt: instant().notNull().defaultNow(),
 });
+
+/** The Takeover Link, which gives the place of one Represented Member to whoever uses it first. */
+export const takeoverLinks = pgTable(
+  "takeover_links",
+  {
+    memberId: uuid().primaryKey(),
+    groupId: uuid().notNull(),
+    /** The secret part of the link. Kept readable, so that an Admin can copy the link again. */
+    token: text().notNull().unique(),
+    expiresAt: instant().notNull(),
+    createdAt: instant().notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.memberId, t.groupId],
+      foreignColumns: [members.id, members.groupId],
+    }).onDelete("cascade"),
+  ],
+);
 
 /** The drawing that stands for an Activity on the Calendar. "generic" suits anything. */
 export const activityIllustration = pgEnum("activity_illustration", [

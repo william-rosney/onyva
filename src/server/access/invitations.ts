@@ -1,12 +1,17 @@
-import { randomBytes } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { groups, invitations, members } from "@/server/db/schema";
 import { memberName } from "./groups";
+import { newLink } from "./links";
 import { announceChange } from "./live";
-import { AccessDenied, requireAccount, requireMembership, type Membership } from "./membership";
-
-export const INVITATION_DAYS = 7;
+import {
+  AccessDenied,
+  isMemberOf,
+  lockMembers,
+  requireAccount,
+  requireMembership,
+  type Membership,
+} from "./membership";
 
 /**
  * The link has expired, was revoked or replaced, or never existed. These are not told apart, as
@@ -47,11 +52,7 @@ export async function createInvitation(
   groupId: string,
 ): Promise<void> {
   const group = await requireInviter(db, userId, groupId);
-  const link = {
-    token: randomBytes(24).toString("base64url"),
-    expiresAt: sql`now() + make_interval(days => ${INVITATION_DAYS})`,
-    createdAt: sql`now()`,
-  };
+  const link = newLink();
   await db
     .insert(invitations)
     .values({ groupId: group.id, ...link })
@@ -87,16 +88,14 @@ export async function openInvitation(
     .innerJoin(groups, eq(groups.id, invitations.groupId))
     .where(behindLink(token));
   if (!group) throw new InvitationClosed();
-  const isMember =
-    userId !== null &&
-    (await db.$count(
-      members,
-      and(eq(members.groupId, group.groupId), eq(members.userId, userId)),
-    )) > 0;
+  const isMember = userId !== null && (await isMemberOf(db, userId, group.groupId));
   return { ...group, isMember };
 }
 
-/** Makes the caller a Member of the Group. Someone who already is one stays as they are. */
+/**
+ * Makes the caller a Member of the Group. Someone who already is one stays as they are. A Former
+ * Member finds their place and their Activities again, but not the role they had.
+ */
 export async function joinGroup(
   db: Database,
   userId: string,
@@ -114,10 +113,15 @@ export async function joinGroup(
       .where(behindLink(token))
       .for("share", { of: invitations });
     if (!group) throw new InvitationClosed();
+    await lockMembers(tx, group.id);
+    if (await isMemberOf(tx, userId, group.id)) return { groupId: group.id };
+
+    const place = { name: parsedName, role: "member" as const, leftAt: null };
     await tx
       .insert(members)
-      .values({ groupId: group.id, userId, name: parsedName })
-      .onConflictDoNothing({ target: [members.groupId, members.userId] });
+      .values({ groupId: group.id, userId, ...place })
+      // A Former Member still has theirs.
+      .onConflictDoUpdate({ target: [members.groupId, members.userId], set: place });
     await announceChange(tx, group.id);
     return { groupId: group.id };
   });

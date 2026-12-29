@@ -4,19 +4,19 @@ import { Link } from "@/i18n/navigation";
 import { dayOf, monthOf, weekOf } from "@/lib/calendar";
 import { allowsInvitation } from "@/server/access";
 import { proposeHref, readPosition } from "../calendar-href";
+import { DemoBanner } from "../demo-banner";
 import { LinkPending } from "../link-pending";
 import { LiveUpdates } from "../live-updates";
 import { loadActivities, loadGroup } from "../load";
-import { ViewAs } from "../view-as";
 import { placeOnCalendar } from "./calendar-activity";
 import { EmptyPeriod } from "./empty-period";
 import { MonthGrid } from "./month-grid";
 import { PeriodNav } from "./period-nav";
 import { WeekGrid } from "./week-grid";
 import { WeekList } from "./week-list";
+import { textLinkClass } from "../../../text-link";
 
-const navLink =
-  "relative inline-flex min-h-11 items-center pr-6 font-semibold underline underline-offset-4";
+const navLink = `${textLinkClass} relative pr-6 font-semibold`;
 
 type Props = PageProps<"/[locale]/groups/[groupId]">;
 
@@ -58,26 +58,27 @@ export default async function CalendarPage({ params, searchParams }: Props) {
             <LinkPending />
           </Link>
         </div>
-        {!group.expiresAt && (
-          <nav aria-label={group.name} className="mt-2 flex flex-wrap gap-x-6">
+        <nav aria-label={group.name} className="mt-2 flex flex-wrap gap-x-6">
+          {!group.expiresAt && (
             <Link href="/" className={navLink}>
               {t("switchGroup")}
               <LinkPending />
             </Link>
-            {allowsInvitation(group.me, group) && (
-              <Link href={`/groups/${groupId}/invitation`} className={navLink}>
-                {t("invite")}
-                <LinkPending />
-              </Link>
-            )}
-          </nav>
-        )}
-        {group.expiresAt && (
-          <div className="bg-sun mt-4 grid gap-3 rounded-lg p-3 text-sm">
-            <p>{t("demoNotice")}</p>
-            <ViewAs groupId={groupId} role={group.me.role} />
-          </div>
-        )}
+          )}
+          <Link href={`/groups/${groupId}/members`} className={navLink}>
+            {t("members")}
+            <LinkPending />
+          </Link>
+          {allowsInvitation(group.me, group) && (
+            <Link href={`/groups/${groupId}/invitation`} className={navLink}>
+              {t("invite")}
+              <LinkPending />
+            </Link>
+          )}
+        </nav>
+        <DemoBanner group={group}>
+          <p>{t("demoNotice")}</p>
+        </DemoBanner>
       </header>
 
       <div className="lg:hidden">

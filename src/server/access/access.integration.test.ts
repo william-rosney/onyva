@@ -7,35 +7,50 @@ import {
   invitations,
   members,
   sessions,
+  takeoverLinks,
   users,
   votes,
 } from "@/server/db/schema";
 import {
   AccessDenied,
+  addRepresentedMember,
   allowedChanges,
+  allowedMemberChanges,
+  allowsTakeoverLink,
+  AlreadyMember,
   allowedVoters,
   cancelActivity,
   castVote,
   ChangeClosed,
   createGroup as startGroup,
   createInvitation,
+  createTakeoverLink,
   deleteExpiredDemos,
   editActivity,
   followGroup,
   InvitationClosed,
   joinGroup,
+  LastAdmin,
   listActivities,
   listGroups,
   listMembers,
+  MemberGone,
   openDemoGroup,
   openInvitation,
+  openTakeoverLink,
   proposeActivity,
   readActivity,
   readGroup,
   readInvitation,
+  readTakeoverLink,
+  removeMember,
   restoreActivity,
   revokeInvitation,
+  revokeTakeoverLink,
+  setRole,
   StartsInPast,
+  takeOver,
+  TakeoverClosed,
   viewAs,
   VotingClosed,
 } from ".";
@@ -106,12 +121,58 @@ const operations = {
       answer: "yes",
     }),
   followGroup: (userId: string, groupId: string) =>
-    followGroup(db, userId, groupId, { onChange: () => {}, onRefused: () => {} }),
+    followGroup(db, userId, groupId, {
+      onChange: () => {},
+      onRefused: () => {},
+      onFailed: () => {},
+    }),
   viewAs: (userId: string, groupId: string) => viewAs(db, userId, groupId, "member"),
   readInvitation: (userId: string, groupId: string) => readInvitation(db, userId, groupId),
   createInvitation: (userId: string, groupId: string) => createInvitation(db, userId, groupId),
   revokeInvitation: (userId: string, groupId: string) => revokeInvitation(db, userId, groupId),
+  removeMember: (userId: string, groupId: string) =>
+    removeMember(db, userId, groupId, other.member),
+  setRole: (userId: string, groupId: string) => setRole(db, userId, groupId, other.member, "admin"),
+  addRepresentedMember: (userId: string, groupId: string) =>
+    addRepresentedMember(db, userId, groupId, "Rose"),
+  readTakeoverLink: (userId: string, groupId: string) =>
+    readTakeoverLink(db, userId, groupId, other.represented),
+  createTakeoverLink: (userId: string, groupId: string) =>
+    createTakeoverLink(db, userId, groupId, other.represented),
+  revokeTakeoverLink: (userId: string, groupId: string) =>
+    revokeTakeoverLink(db, userId, groupId, other.represented),
 };
+
+/**
+ * Holds an Activity, so that a Vote stops halfway: after its first checks, before it is saved.
+ * `during` runs meanwhile. Returns whether it ended before the Vote was let go.
+ */
+async function whileVoteWaits(
+  group: typeof own,
+  vote: () => Promise<void>,
+  during: () => Promise<unknown>,
+) {
+  let voting!: Promise<PromiseSettledResult<void>[]>;
+  let changing!: Promise<PromiseSettledResult<unknown>[]>;
+  let endedFirst!: boolean;
+  await db.transaction(async (tx) => {
+    const [held] = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid
+      from activities where id = ${group.activityId} for update`);
+    voting = Promise.allSettled([vote()]);
+    await vi.waitFor(async () => {
+      const waiting = await db.execute(sql`select 1 from pg_stat_activity
+        where ${held!.pid} = any(pg_blocking_pids(pid))`);
+      expect(waiting.length).toBe(1);
+    });
+    changing = Promise.allSettled([during()]);
+    endedFirst = await Promise.race([
+      changing.then(() => true),
+      new Promise<false>((resolve) => setTimeout(() => resolve(false), 300)),
+    ]);
+  });
+  const [[voted], [changed]] = await Promise.all([voting, changing]);
+  return { endedFirst, voted: voted!.status, changed: changed!.status };
+}
 
 async function contentsOf(groupId: string) {
   return {
@@ -119,6 +180,7 @@ async function contentsOf(groupId: string) {
     activities: await db.select().from(activities).where(eq(activities.groupId, groupId)),
     votes: await db.select().from(votes).where(eq(votes.groupId, groupId)),
     invitations: await db.select().from(invitations).where(eq(invitations.groupId, groupId)),
+    takeoverLinks: await db.select().from(takeoverLinks).where(eq(takeoverLinks.groupId, groupId)),
   };
 }
 
@@ -175,7 +237,7 @@ describe("reading one Activity", () => {
       id,
       cancelledAt: null,
       proposedBy: { id: group.member, name: "Someone" },
-      votes: [{ memberId: group.member, answer: "maybe" }],
+      votes: [{ memberId: group.member, name: "Someone", answer: "maybe" }],
     });
   });
 
@@ -349,7 +411,7 @@ describe("voting", () => {
     await vote(group, group.memberUser, group.member);
     await vote(group, group.memberUser, group.member, group.activityId, "no");
     const [activity] = await listActivities(db, group.memberUser, group.groupId);
-    expect(activity?.votes).toEqual([{ memberId: group.member, answer: "no" }]);
+    expect(activity?.votes).toMatchObject([{ memberId: group.member, answer: "no" }]);
   });
 
   it("lets an Admin vote for a Represented Member", async () => {
@@ -418,8 +480,8 @@ describe("offering a Vote", () => {
 describe("following a Group live", () => {
   /** Follows a Group, past the call that every follower gets at the start. */
   async function follow(userId: string, groupId: string) {
-    const [onChange, onRefused] = [vi.fn(), vi.fn()];
-    const stop = await followGroup(db, userId, groupId, { onChange, onRefused });
+    const [onChange, onRefused, onFailed] = [vi.fn(), vi.fn(), vi.fn()];
+    const stop = await followGroup(db, userId, groupId, { onChange, onRefused, onFailed });
     await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
     onChange.mockClear();
     return { onChange, onRefused, stop };
@@ -451,14 +513,37 @@ describe("following a Group live", () => {
     for (const { stop } of [...members, outsider]) stop();
   });
 
-  it("refuses someone who is no longer a Member, at the next change", async () => {
+  it("refuses a Former Member as soon as they are removed", async () => {
     const group = await createGroup();
-    const former = await follow(group.adminUser, group.groupId);
-    await db.delete(members).where(eq(members.id, group.admin));
-    await vote(group);
+    const former = await follow(group.memberUser, group.groupId);
+    await removeMember(db, group.adminUser, group.groupId, group.member);
     await vi.waitFor(() => expect(former.onRefused).toHaveBeenCalled());
     expect(former.onChange).not.toHaveBeenCalled();
     former.stop();
+  });
+
+  it("tells the others about each change of the Members", async () => {
+    const group = await createGroup();
+    const { adminUser, groupId } = group;
+    const { onChange, stop } = await follow(group.memberUser, groupId);
+    let token = "";
+    const changes = {
+      add: () => addRepresentedMember(db, adminUser, groupId, "Rose"),
+      promote: () => setRole(db, adminUser, groupId, group.member, "admin"),
+      demote: () => setRole(db, adminUser, groupId, group.member, "member"),
+      link: async () => {
+        await createTakeoverLink(db, adminUser, groupId, group.represented);
+        ({ token } = (await readTakeoverLink(db, adminUser, groupId, group.represented))!);
+      },
+      takeOver: async () => takeOver(db, await createUser(), token),
+      remove: () => removeMember(db, adminUser, groupId, group.represented),
+    };
+    for (const [name, change] of Object.entries(changes)) {
+      onChange.mockClear();
+      await change();
+      await vi.waitFor(() => expect(onChange, name).toHaveBeenCalledTimes(1));
+    }
+    stop();
   });
 
   it("stops when asked", async () => {
@@ -628,6 +713,7 @@ describe("Demo Groups", () => {
       activities: [],
       votes: [],
       invitations: [],
+      takeoverLinks: [],
     });
 
     expect(await left(sessions, recent.userId)).toBe(1);
@@ -798,6 +884,650 @@ describe("inviting", () => {
     await expectClosed(replaced);
     await expectClosed("unknown");
     await expect(openInvitation(db, null, current)).resolves.toMatchObject({ isMember: false });
+  });
+});
+
+describe("removing a Member", () => {
+  const remove = (group: typeof own, memberId: string, userId = group.adminUser) =>
+    removeMember(db, userId, group.groupId, memberId);
+  const idsIn = async (group: typeof own) =>
+    (await listMembers(db, group.adminUser, group.groupId)).map(({ id }) => id).sort();
+
+  it("ends their access at once, and takes them off the list of Members", async () => {
+    const group = await createGroup();
+    await remove(group, group.member);
+    expect(await idsIn(group)).toEqual([group.admin, group.represented].sort());
+    expect(await listGroups(db, group.memberUser)).toEqual([]);
+    for (const run of Object.values(operations)) {
+      await expect(run(group.memberUser, group.groupId)).rejects.toThrow(AccessDenied);
+    }
+  });
+
+  it("keeps their Activities, with their name, for the Admins to manage", async () => {
+    const group = await createGroup();
+    await remove(group, group.member);
+    const [activity] = await listActivities(db, group.adminUser, group.groupId);
+    expect(activity).toMatchObject({
+      id: group.activityId,
+      proposedBy: { id: group.member, name: "Someone" },
+    });
+    await editActivity(db, group.adminUser, group.groupId, group.activityId, dinner);
+    await expect(
+      editActivity(db, group.memberUser, group.groupId, group.activityId, dinner),
+    ).rejects.toThrow(AccessDenied);
+  });
+
+  it("deletes their upcoming Votes, and still counts the past ones", async () => {
+    const group = await createGroup();
+    const { id: past } = await proposeActivity(db, group.adminUser, group.groupId, dinner);
+    const { id: cancelled } = await proposeActivity(db, group.adminUser, group.groupId, dinner);
+    for (const activityId of [group.activityId, past, cancelled]) {
+      for (const [userId, memberId] of [
+        [group.memberUser, group.member],
+        [group.adminUser, group.admin],
+      ] as const) {
+        await castVote(db, userId, group.groupId, { activityId, memberId, answer: "yes" });
+      }
+    }
+    await cancelActivity(db, group.adminUser, group.groupId, cancelled);
+    await db
+      .update(activities)
+      .set({ startsAt: inHours(-1) })
+      .where(eq(activities.id, past));
+
+    await remove(group, group.member);
+    for (const { id, votes } of await listActivities(db, group.adminUser, group.groupId)) {
+      const voters = id === past ? [group.admin, group.member] : [group.admin];
+      expect(votes.map(({ memberId }) => memberId).sort()).toEqual(voters.sort());
+      expect((await readActivity(db, group.adminUser, group.groupId, id)).votes).toEqual(votes);
+    }
+    // They keep their name there, but are nobody one could vote for or wait for.
+    const { votes } = await readActivity(db, group.adminUser, group.groupId, past);
+    expect(votes).toContainEqual({ memberId: group.member, name: "Someone", answer: "yes" });
+    expect(await idsIn(group)).not.toContain(group.member);
+  });
+
+  it("cannot leave behind a Vote cast at the same moment", async () => {
+    const group = await createGroup();
+    const vote = { activityId: group.activityId, memberId: group.member, answer: "yes" } as const;
+    const { changed } = await whileVoteWaits(
+      group,
+      () => castVote(db, group.memberUser, group.groupId, vote),
+      () => remove(group, group.member),
+    );
+    expect(changed).toBe("fulfilled");
+    expect((await contentsOf(group.groupId)).votes).toEqual([]);
+  });
+
+  it("also removes a Represented Member, whom nobody votes for any more", async () => {
+    const group = await createGroup();
+    await remove(group, group.represented);
+    expect(await idsIn(group)).toEqual([group.admin, group.member].sort());
+    await expect(
+      castVote(db, group.adminUser, group.groupId, {
+        activityId: group.activityId,
+        memberId: group.represented,
+        answer: "yes",
+      }),
+    ).rejects.toThrow(AccessDenied);
+  });
+
+  it("is refused to a Member", async () => {
+    const group = await createGroup();
+    const before = await contentsOf(group.groupId);
+    for (const id of [group.member, group.admin, group.represented]) {
+      await expect(remove(group, id, group.memberUser)).rejects.toThrow(AccessDenied);
+    }
+    expect(await contentsOf(group.groupId)).toEqual(before);
+  });
+
+  it("finds nobody in another Group, twice, or with an unknown id", async () => {
+    const group = await createGroup();
+    await remove(group, group.member);
+    const before = [await contentsOf(group.groupId), await contentsOf(other.groupId)];
+    for (const id of [other.member, group.member, crypto.randomUUID(), "not-an-id"]) {
+      await expect(remove(group, id)).rejects.toThrow(MemberGone);
+    }
+    expect([await contentsOf(group.groupId), await contentsOf(other.groupId)]).toEqual(before);
+  });
+
+  it("is not how an Admin leaves, and never removes the last one", async () => {
+    const group = await createGroup();
+    await expect(remove(group, group.admin)).rejects.toThrow(LastAdmin);
+    await createMember(group.groupId, { userId: await createUser(), role: "admin" });
+    await expect(remove(group, group.admin)).rejects.toThrow(AccessDenied);
+    expect((await readGroup(db, group.adminUser, group.groupId)).me.role).toBe("admin");
+  });
+
+  it("lets them come back to the same place with a valid Invitation, as a Member", async () => {
+    const group = await createGroup();
+    const userId = await createUser();
+    const second = await createMember(group.groupId, { userId, role: "admin" });
+    const { id } = await proposeActivity(db, userId, group.groupId, dinner);
+    await createInvitation(db, group.adminUser, group.groupId);
+    const { token } = (await readInvitation(db, group.adminUser, group.groupId))!;
+    await remove(group, second);
+
+    expect((await openInvitation(db, userId, token)).isMember).toBe(false);
+    await Promise.all([1, 2, 3].map(() => joinGroup(db, userId, token, "Ada")));
+    expect((await readGroup(db, userId, group.groupId)).me).toEqual({ id: second, role: "member" });
+    const activity = await readActivity(db, userId, group.groupId, id);
+    expect(activity.proposedBy).toEqual({ id: second, name: "Ada" });
+    expect((await idsIn(group)).length).toBe(4);
+  });
+});
+
+describe("removing an Admin", () => {
+  const offer = async (group: typeof own) => {
+    await createTakeoverLink(db, group.adminUser, group.groupId, group.represented);
+    const link = await readTakeoverLink(db, group.adminUser, group.groupId, group.represented);
+    return link!.token;
+  };
+
+  it("closes every Takeover Link of the Group, as they may have copied one", async () => {
+    const [group, elsewhere] = [await createGroup(), await createGroup()];
+    const [token, untouched] = [await offer(group), await offer(elsewhere)];
+    await setRole(db, group.adminUser, group.groupId, group.member, "admin");
+    await removeMember(db, group.adminUser, group.groupId, group.member);
+    await expect(takeOver(db, group.memberUser, token)).rejects.toThrow(TakeoverClosed);
+    await expect(openTakeoverLink(db, null, token)).rejects.toThrow(TakeoverClosed);
+    await expect(openTakeoverLink(db, null, untouched)).resolves.toBeDefined();
+    // The Admin who stays can offer the place again.
+    await expect(openTakeoverLink(db, null, await offer(group))).resolves.toBeDefined();
+  });
+
+  it("is what closes them: removing a Member who is not one does not", async () => {
+    const group = await createGroup();
+    const token = await offer(group);
+    await removeMember(db, group.adminUser, group.groupId, group.member);
+    await expect(openTakeoverLink(db, null, token)).resolves.toBeDefined();
+  });
+});
+
+describe("changing the role of a Member", () => {
+  const rolesIn = async (group: typeof own) =>
+    new Map((await listMembers(db, group.memberUser, group.groupId)).map((m) => [m.id, m.role]));
+
+  it("lets an Admin promote a Member, who can then demote them", async () => {
+    const group = await createGroup();
+    await setRole(db, group.adminUser, group.groupId, group.member, "admin");
+    expect((await rolesIn(group)).get(group.member)).toBe("admin");
+    await setRole(db, group.memberUser, group.groupId, group.admin, "member");
+    expect((await rolesIn(group)).get(group.admin)).toBe("member");
+    await expect(createInvitation(db, group.adminUser, group.groupId)).rejects.toThrow(
+      AccessDenied,
+    );
+  });
+
+  it("closes every Takeover Link of the Group when an Admin loses the role or gives it up", async () => {
+    const group = await createGroup();
+    const offer = async () => {
+      await createTakeoverLink(db, group.adminUser, group.groupId, group.represented);
+      return (await readTakeoverLink(db, group.adminUser, group.groupId, group.represented))!.token;
+    };
+    const beforePromotion = await offer();
+    await setRole(db, group.adminUser, group.groupId, group.member, "admin");
+    await expect(openTakeoverLink(db, null, beforePromotion)).resolves.toBeDefined();
+    await setRole(db, group.adminUser, group.groupId, group.member, "member");
+    await expect(openTakeoverLink(db, null, beforePromotion)).rejects.toThrow(TakeoverClosed);
+
+    const beforeStepDown = await offer();
+    await setRole(db, group.adminUser, group.groupId, group.member, "admin");
+    await setRole(db, group.adminUser, group.groupId, group.admin, "member");
+    await expect(openTakeoverLink(db, null, beforeStepDown)).rejects.toThrow(TakeoverClosed);
+  });
+
+  it("is refused to a Member, even for themselves", async () => {
+    const group = await createGroup();
+    const before = await contentsOf(group.groupId);
+    const attempts = [
+      [group.member, "admin"],
+      [group.admin, "member"],
+      [group.represented, "admin"],
+    ] as const;
+    for (const [id, role] of attempts) {
+      await expect(setRole(db, group.memberUser, group.groupId, id, role)).rejects.toThrow(
+        AccessDenied,
+      );
+    }
+    expect(await contentsOf(group.groupId)).toEqual(before);
+  });
+
+  it("never makes an Admin of someone without an account", async () => {
+    const group = await createGroup();
+    const noAccount = await createMember(group.groupId);
+    for (const id of [group.represented, noAccount]) {
+      await expect(setRole(db, group.adminUser, group.groupId, id, "admin")).rejects.toThrow(
+        AccessDenied,
+      );
+    }
+    const visitor = await createUser({ isAnonymous: true });
+    const { groupId } = await openDemoGroup(
+      db,
+      { userId: visitor, sessionExpiresAt: inHours(24) },
+      { locale: "en", timezone: "UTC" },
+    );
+    const rose = (await listMembers(db, visitor, groupId)).find((m) => m.isRepresented)!;
+    await expect(setRole(db, visitor, groupId, rose.id, "admin")).rejects.toThrow(AccessDenied);
+  });
+
+  it("finds nobody in another Group, once removed, or with an unknown id", async () => {
+    const group = await createGroup();
+    await removeMember(db, group.adminUser, group.groupId, group.member);
+    const before = await contentsOf(other.groupId);
+    for (const id of [other.member, group.member, crypto.randomUUID(), "not-an-id"]) {
+      await expect(setRole(db, group.adminUser, group.groupId, id, "admin")).rejects.toThrow(
+        MemberGone,
+      );
+    }
+    expect(await contentsOf(other.groupId)).toEqual(before);
+  });
+
+  it("refuses to demote the last Admin, and does not count one without an account", async () => {
+    const group = await createGroup();
+    const demote = () => setRole(db, group.adminUser, group.groupId, group.admin, "member");
+    await expect(demote()).rejects.toThrow(LastAdmin);
+    await createMember(group.groupId, { role: "admin" });
+    await expect(demote()).rejects.toThrow(LastAdmin);
+    const former = await createMember(group.groupId, { userId: await createUser(), role: "admin" });
+    await removeMember(db, group.adminUser, group.groupId, former);
+    await expect(demote()).rejects.toThrow(LastAdmin);
+    expect((await rolesIn(group)).get(group.admin)).toBe("admin");
+    await createMember(group.groupId, { userId: await createUser(), role: "admin" });
+    await demote();
+    expect((await rolesIn(group)).get(group.admin)).toBe("member");
+  });
+
+  const twoAdmins = async () => {
+    const group = await createGroup();
+    await setRole(db, group.adminUser, group.groupId, group.member, "admin");
+    return group;
+  };
+  const demote = (group: typeof own, userId: string, id: string) =>
+    setRole(db, userId, group.groupId, id, "member");
+  const remove = (group: typeof own, userId: string, id: string) =>
+    removeMember(db, userId, group.groupId, id);
+  const duels = {
+    "demote each other": (group: typeof own) => [
+      demote(group, group.adminUser, group.member),
+      demote(group, group.memberUser, group.admin),
+    ],
+    "both step down": (group: typeof own) => [
+      demote(group, group.adminUser, group.admin),
+      demote(group, group.memberUser, group.member),
+    ],
+    "remove each other": (group: typeof own) => [
+      remove(group, group.adminUser, group.member),
+      remove(group, group.memberUser, group.admin),
+    ],
+    "remove and demote each other": (group: typeof own) => [
+      remove(group, group.adminUser, group.member),
+      demote(group, group.memberUser, group.admin),
+    ],
+  };
+
+  it.each(Object.entries(duels))(
+    "keeps exactly one of two Admins who %s at the same moment",
+    async (_name, duel) => {
+      for (let round = 0; round < 15; round++) {
+        const group = await twoAdmins();
+        const results = await Promise.allSettled(duel(group));
+        expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+        const { members } = await contentsOf(group.groupId);
+        const admins = members.filter(({ role, leftAt }) => role === "admin" && !leftAt);
+        expect(admins.length).toBe(1);
+      }
+    },
+  );
+
+  it("follows the same rules in a Demo Group, where View as keeps working", async () => {
+    const userId = await createUser({ isAnonymous: true });
+    const { groupId } = await openDemoGroup(
+      db,
+      { userId, sessionExpiresAt: inHours(24) },
+      { locale: "en", timezone: "UTC" },
+    );
+    const everyone = await listMembers(db, userId, groupId);
+    const named = (name: string) => everyone.find((member) => member.name === name)!.id;
+    await setRole(db, userId, groupId, named("Karim"), "admin");
+    await setRole(db, userId, groupId, named("Karim"), "member");
+    await setRole(db, userId, groupId, named("Léa"), "member");
+    await removeMember(db, userId, groupId, named("Tom"));
+    await expect(setRole(db, userId, groupId, named("You"), "member")).rejects.toThrow(LastAdmin);
+    await expect(removeMember(db, userId, groupId, named("You"))).rejects.toThrow(LastAdmin);
+
+    // It only shows another point of view, so it may leave the demo without an Admin.
+    await viewAs(db, userId, groupId, "member");
+    await expect(setRole(db, userId, groupId, named("Karim"), "admin")).rejects.toThrow(
+      AccessDenied,
+    );
+    await expect(removeMember(db, userId, groupId, named("Karim"))).rejects.toThrow(AccessDenied);
+    await viewAs(db, userId, groupId, "admin");
+    await setRole(db, userId, groupId, named("Karim"), "admin");
+  });
+});
+
+describe("offering a change of a Member", () => {
+  const me = { id: "me", role: "admin", canBeAdmin: true } as const;
+  const member = { id: "member", role: "member", canBeAdmin: true } as const;
+  const represented = { id: "represented", role: "member", canBeAdmin: false } as const;
+  const admin = { id: "admin", role: "admin", canBeAdmin: true } as const;
+  const everyone = [me, member, represented];
+
+  it("offers an Admin only what the server accepts", () => {
+    expect(allowedMemberChanges(me, member, everyone)).toEqual(["promote", "remove"]);
+    expect(allowedMemberChanges(me, represented, everyone)).toEqual(["remove"]);
+    expect(allowedMemberChanges(me, me, everyone)).toEqual([]);
+    expect(allowedMemberChanges(me, me, [...everyone, admin])).toEqual(["demote"]);
+    const noAccount = { ...admin, canBeAdmin: false };
+    expect(allowedMemberChanges(me, me, [...everyone, noAccount])).toEqual([]);
+    expect(allowedMemberChanges(me, admin, [...everyone, admin])).toEqual(["demote", "remove"]);
+  });
+
+  it("offers a Member nothing", () => {
+    for (const target of everyone) {
+      expect(allowedMemberChanges({ id: "member", role: "member" }, target, everyone)).toEqual([]);
+    }
+  });
+});
+
+describe("adding a Represented Member", () => {
+  it("takes only a name from an Admin, who can then vote for them", async () => {
+    const group = await createGroup();
+    const { id } = await addRepresentedMember(db, group.adminUser, group.groupId, " Rose ");
+    const added = (await listMembers(db, group.memberUser, group.groupId)).find((m) => m.id === id);
+    expect(added).toEqual({
+      id,
+      name: "Rose",
+      role: "member",
+      isRepresented: true,
+      canBeAdmin: false,
+    });
+    const vote = { activityId: group.activityId, memberId: id, answer: "yes" } as const;
+    await castVote(db, group.adminUser, group.groupId, vote);
+  });
+
+  it("is refused to a Member, and without a name", async () => {
+    const group = await createGroup();
+    const before = await contentsOf(group.groupId);
+    await expect(addRepresentedMember(db, group.memberUser, group.groupId, "Rose")).rejects.toThrow(
+      AccessDenied,
+    );
+    for (const name of [" ", "a".repeat(61)]) {
+      await expect(
+        addRepresentedMember(db, group.adminUser, group.groupId, name),
+      ).rejects.toThrow();
+    }
+    expect(await contentsOf(group.groupId)).toEqual(before);
+  });
+});
+
+describe("taking over the place of a Represented Member", () => {
+  const manage = { readTakeoverLink, createTakeoverLink, revokeTakeoverLink };
+
+  async function linkTo(group: typeof own, memberId = group.represented) {
+    await createTakeoverLink(db, group.adminUser, group.groupId, memberId);
+    return (await readTakeoverLink(db, group.adminUser, group.groupId, memberId))!;
+  }
+  const voteForThem = (group: typeof own, userId = group.adminUser, answer = "yes" as const) =>
+    castVote(db, userId, group.groupId, {
+      activityId: group.activityId,
+      memberId: group.represented,
+      answer,
+    });
+
+  /** The link is refused to a stranger, signed in or not, and gives them nothing. */
+  async function expectClosed(token: string) {
+    const stranger = await createUser();
+    await expect(openTakeoverLink(db, null, token)).rejects.toThrow(TakeoverClosed);
+    await expect(openTakeoverLink(db, stranger, token)).rejects.toThrow(TakeoverClosed);
+    await expect(takeOver(db, stranger, token)).rejects.toThrow(TakeoverClosed);
+    expect(await listGroups(db, stranger)).toEqual([]);
+  }
+
+  it("gives the place and its Votes, past and upcoming, to the person who uses the link", async () => {
+    const group = await createGroup();
+    const { id: past } = await proposeActivity(db, group.adminUser, group.groupId, dinner);
+    await voteForThem(group);
+    await castVote(db, group.adminUser, group.groupId, {
+      activityId: past,
+      memberId: group.represented,
+      answer: "no",
+    });
+    await db
+      .update(activities)
+      .set({ startsAt: inHours(-1) })
+      .where(eq(activities.id, past));
+    const { token } = await linkTo(group);
+    const userId = await createUser();
+    const place = { groupId: group.groupId, groupName: "Cousins", memberName: "Someone" };
+    expect(await openTakeoverLink(db, null, token)).toEqual({ ...place, isMember: false });
+    expect(await openTakeoverLink(db, userId, token)).toEqual({ ...place, isMember: false });
+    expect(await takeOver(db, userId, token)).toEqual({ groupId: group.groupId });
+
+    expect((await readGroup(db, userId, group.groupId)).me).toEqual({
+      id: group.represented,
+      role: "member",
+    });
+    const theirs = (await listMembers(db, userId, group.groupId)).find(
+      ({ id }) => id === group.represented,
+    );
+    expect(theirs).toMatchObject({ name: "Someone", isRepresented: false });
+    const votes = new Map(
+      (await listActivities(db, userId, group.groupId)).map(({ id, votes }) => [id, votes]),
+    );
+    expect(votes.get(group.activityId)).toMatchObject([
+      { memberId: group.represented, answer: "yes" },
+    ]);
+    expect(votes.get(past)).toMatchObject([{ memberId: group.represented, answer: "no" }]);
+  });
+
+  it("ends the Votes of Admins for them, who now vote themselves", async () => {
+    const group = await createGroup();
+    await voteForThem(group);
+    const { token } = await linkTo(group);
+    const userId = await createUser();
+    await takeOver(db, userId, token);
+    await expect(voteForThem(group)).rejects.toThrow(AccessDenied);
+    await expect(voteForThem(group, userId)).resolves.toBeUndefined();
+  });
+
+  it("cannot be followed by a Vote that an Admin was casting at the same moment", async () => {
+    const group = await createGroup();
+    const { token } = await linkTo(group);
+    const userId = await createUser();
+    const { endedFirst, voted, changed } = await whileVoteWaits(
+      group,
+      () => voteForThem(group),
+      () => takeOver(db, userId, token),
+    );
+    expect(changed).toBe("fulfilled");
+    // Either the Vote was saved first, or it was refused.
+    expect(voted).toBe(endedFirst ? "rejected" : "fulfilled");
+    await expect(voteForThem(group)).rejects.toThrow(AccessDenied);
+  });
+
+  it("works once, even when several people use the link at the same moment", async () => {
+    for (let round = 0; round < 10; round++) {
+      const group = await createGroup();
+      const { token } = await linkTo(group);
+      const people = await Promise.all([1, 2, 3].map(() => createUser()));
+      const results = await Promise.allSettled(people.map((userId) => takeOver(db, userId, token)));
+      const refusals = results.filter((result) => result.status === "rejected");
+      expect(refusals.length).toBe(2);
+      for (const { reason } of refusals) expect(reason).toBeInstanceOf(TakeoverClosed);
+      const arrived = (await Promise.all(people.map((userId) => listGroups(db, userId)))).flat();
+      expect(arrived.length).toBe(1);
+      await expectClosed(token);
+    }
+  });
+
+  it("is refused to someone who is already a Member, and the link stays usable", async () => {
+    const group = await createGroup();
+    const { token } = await linkTo(group);
+    const before = await contentsOf(group.groupId);
+    expect((await openTakeoverLink(db, group.memberUser, token)).isMember).toBe(true);
+    for (const userId of [group.memberUser, group.adminUser]) {
+      await expect(takeOver(db, userId, token)).rejects.toThrow(AlreadyMember);
+    }
+    expect(await contentsOf(group.groupId)).toEqual(before);
+    await takeOver(db, await createUser(), token);
+  });
+
+  it("lets a Former Member of the Group come back by it", async () => {
+    const group = await createGroup();
+    const { token } = await linkTo(group);
+    await removeMember(db, group.adminUser, group.groupId, group.member);
+    expect((await openTakeoverLink(db, group.memberUser, token)).isMember).toBe(false);
+    await takeOver(db, group.memberUser, token);
+    expect((await readGroup(db, group.memberUser, group.groupId)).me.id).toBe(group.represented);
+    expect((await listMembers(db, group.memberUser, group.groupId)).length).toBe(2);
+  });
+
+  it("gives a Former Member their Activities back, to manage from the new place", async () => {
+    const group = await createGroup();
+    const { id: adminsOwn } = await proposeActivity(db, group.adminUser, group.groupId, dinner);
+    const { id: rose } = await addRepresentedMember(db, group.adminUser, group.groupId, "Rose");
+    const { token } = await linkTo(group, rose);
+    await removeMember(db, group.adminUser, group.groupId, group.member);
+    await takeOver(db, group.memberUser, token);
+
+    const read = (id: string) => readActivity(db, group.memberUser, group.groupId, id);
+    expect((await read(group.activityId)).proposedBy).toEqual({ id: rose, name: "Rose" });
+    await editActivity(db, group.memberUser, group.groupId, group.activityId, dinner);
+    await cancelActivity(db, group.memberUser, group.groupId, group.activityId);
+    expect((await read(adminsOwn)).proposedBy.id).toBe(group.admin);
+    await expect(cancelActivity(db, group.memberUser, group.groupId, adminsOwn)).rejects.toThrow(
+      AccessDenied,
+    );
+    // Nothing of the old place is left, so the account has a single name in the Group.
+    expect(await db.$count(members, eq(members.userId, group.memberUser))).toBe(1);
+  });
+
+  it("counts a Former Member once on each past Activity, by the Vote of the new place", async () => {
+    const group = await createGroup();
+    const { id: only } = await proposeActivity(db, group.adminUser, group.groupId, dinner);
+    const { id: both } = await proposeActivity(db, group.adminUser, group.groupId, dinner);
+    const vote = (userId: string, activityId: string, memberId: string, answer: "yes" | "no") =>
+      castVote(db, userId, group.groupId, { activityId, memberId, answer });
+    await vote(group.memberUser, only, group.member, "yes");
+    await vote(group.memberUser, both, group.member, "yes");
+    await vote(group.adminUser, both, group.represented, "no");
+    await db
+      .update(activities)
+      .set({ startsAt: inHours(-1) })
+      .where(eq(activities.groupId, group.groupId));
+    const { token } = await linkTo(group);
+    await removeMember(db, group.adminUser, group.groupId, group.member);
+    await takeOver(db, group.memberUser, token);
+
+    const votesOf = async (id: string) =>
+      (await readActivity(db, group.adminUser, group.groupId, id)).votes;
+    expect(await votesOf(only)).toMatchObject([{ memberId: group.represented, answer: "yes" }]);
+    expect(await votesOf(both)).toMatchObject([{ memberId: group.represented, answer: "no" }]);
+  });
+
+  it("is refused without an account", async () => {
+    const group = await createGroup();
+    const { token } = await linkTo(group);
+    const before = await contentsOf(group.groupId);
+    for (const caller of [await createUser({ isAnonymous: true }), crypto.randomUUID()]) {
+      await expect(takeOver(db, caller, token)).rejects.toThrow(AccessDenied);
+    }
+    expect(await contentsOf(group.groupId)).toEqual(before);
+  });
+
+  it("gives an Admin a link that lasts 7 days, then lets them revoke it", async () => {
+    const group = await createGroup();
+    const read = () => readTakeoverLink(db, group.adminUser, group.groupId, group.represented);
+    expect(await read()).toBeNull();
+    const { token, expiresAt } = await linkTo(group);
+    expect(token).toMatch(/^[\w-]{32}$/);
+    expect(Math.abs(expiresAt.getTime() - inHours(7 * 24).getTime())).toBeLessThan(HOUR + 60_000);
+    await revokeTakeoverLink(db, group.adminUser, group.groupId, group.represented);
+    expect(await read()).toBeNull();
+    await expectClosed(token);
+  });
+
+  it("refuses a link that has expired, was replaced, or never existed", async () => {
+    const group = await createGroup();
+    const { token: expired } = await linkTo(group);
+    await db
+      .update(takeoverLinks)
+      .set({ expiresAt: inHours(-1) })
+      .where(eq(takeoverLinks.token, expired));
+    expect(
+      await readTakeoverLink(db, group.adminUser, group.groupId, group.represented),
+    ).toBeNull();
+    await expectClosed(expired);
+
+    const { token: replaced } = await linkTo(group);
+    const { token: current } = await linkTo(group);
+    await expectClosed(expired);
+    await expectClosed(replaced);
+    await expectClosed("unknown");
+    await expect(openTakeoverLink(db, null, current)).resolves.toMatchObject({ isMember: false });
+  });
+
+  it("closes the link of a Represented Member who is removed, and not that of another", async () => {
+    const group = await createGroup();
+    const second = await addRepresentedMember(db, group.adminUser, group.groupId, "Rose");
+    const { token } = await linkTo(group);
+    const { token: untouched } = await linkTo(group, second.id);
+    await removeMember(db, group.adminUser, group.groupId, group.represented);
+    await expectClosed(token);
+    expect((await openTakeoverLink(db, null, untouched)).memberName).toBe("Rose");
+  });
+
+  it.each(Object.entries(manage))("is not for a Member to offer (%s)", async (_name, run) => {
+    const group = await createGroup();
+    await linkTo(group);
+    const before = await contentsOf(group.groupId);
+    await expect(run(db, group.memberUser, group.groupId, group.represented)).rejects.toThrow(
+      AccessDenied,
+    );
+    expect(await contentsOf(group.groupId)).toEqual(before);
+  });
+
+  it.each(Object.entries(manage))(
+    "is only for the Represented Members of the Group (%s)",
+    async (_name, run) => {
+      const group = await createGroup();
+      const before = [await contentsOf(group.groupId), await contentsOf(other.groupId)];
+      await expect(run(db, group.adminUser, group.groupId, group.member)).rejects.toThrow(
+        AccessDenied,
+      );
+      for (const id of [other.represented, crypto.randomUUID(), "not-an-id"]) {
+        await expect(run(db, group.adminUser, group.groupId, id)).rejects.toThrow(MemberGone);
+      }
+      expect([await contentsOf(group.groupId), await contentsOf(other.groupId)]).toEqual(before);
+    },
+  );
+
+  it("is refused in a Demo Group, even to its Admin, and a link to one opens nothing", async () => {
+    const visitor = await createUser({ isAnonymous: true });
+    const { groupId } = await openDemoGroup(
+      db,
+      { userId: visitor, sessionExpiresAt: inHours(24) },
+      { locale: "en", timezone: "UTC" },
+    );
+    // Adding one is part of the demo. Only the link would bring somebody into it.
+    const { id: memberId } = await addRepresentedMember(db, visitor, groupId, "Paul");
+    for (const run of Object.values(manage)) {
+      await expect(run(db, visitor, groupId, memberId)).rejects.toThrow(AccessDenied);
+    }
+    const token = crypto.randomUUID();
+    await db.insert(takeoverLinks).values({ groupId, memberId, token, expiresAt: inHours(1) });
+    await expectClosed(token);
+  });
+
+  it("is offered only where the server accepts it", () => {
+    const [real, demo] = [{ expiresAt: null }, { expiresAt: inHours(1) }];
+    const [represented, member] = [{ isRepresented: true }, { isRepresented: false }];
+    expect(allowsTakeoverLink({ role: "admin" }, real, represented)).toBe(true);
+    expect(allowsTakeoverLink({ role: "admin" }, real, member)).toBe(false);
+    expect(allowsTakeoverLink({ role: "admin" }, demo, represented)).toBe(false);
+    expect(allowsTakeoverLink({ role: "member" }, real, represented)).toBe(false);
   });
 });
 

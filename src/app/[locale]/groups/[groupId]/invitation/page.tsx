@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getEnv } from "@/config/env";
-import { Link } from "@/i18n/navigation";
 import { readInvitation } from "@/server/access";
 import { getDb } from "@/server/db/client";
-import { invitationHref } from "../../../invitations/invitation-href";
-import { LinkPending } from "../link-pending";
+import { groupLinkHref } from "../../../group-link";
+import { BackLink } from "../back-link";
 import { getUserId, loadGroup, orNotFound } from "../load";
-import { ManageInvitation } from "./manage-invitation";
+import { ManageLink } from "../manage-link";
+import { createLink, revokeLink } from "./actions";
 
 type Props = PageProps<"/[locale]/groups/[groupId]/invitation">;
 
@@ -28,18 +28,19 @@ export default async function ManageInvitationPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-lg p-6 md:py-12">
-      <Link
-        href={`/groups/${groupId}`}
-        className="relative inline-flex min-h-11 items-center gap-2 pr-8 font-semibold underline underline-offset-4"
-      >
-        <span aria-hidden="true">←</span> {t("back")}
-        <LinkPending />
-      </Link>
+      <BackLink href={`/groups/${groupId}`}>{t("back")}</BackLink>
       <h1 className="font-display mt-6 text-3xl font-extrabold text-balance">{t("title")}</h1>
       <p className="mt-4 wrap-anywhere">{t("description", { group: group.name })}</p>
-      <ManageInvitation
-        groupId={groupId}
-        link={invitation && new URL(invitationHref(invitation.token), getEnv().APP_URL).href}
+      <ManageLink
+        texts="Invitation"
+        label={t("link")}
+        create={createLink.bind(null, groupId)}
+        revoke={revokeLink.bind(null, groupId)}
+        link={
+          invitation &&
+          new URL(groupLinkHref({ kind: "invitation", token: invitation.token }), getEnv().APP_URL)
+            .href
+        }
         expiry={
           invitation &&
           format.dateTime(invitation.expiresAt, {
