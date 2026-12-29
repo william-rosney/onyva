@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessible";
-import { arriveFromOwnAddress, groupIdOf, openDemo } from "./open-demo";
+import { arriveAsVisitor, groupIdOf, openDemo } from "./open-demo";
 import { askForCode, readCode, signIn, test } from "./sign-in";
 
 test.use({ timezoneId: "America/New_York" });
@@ -27,7 +27,7 @@ async function createLink(page: Page) {
 async function newPerson(browser: Browser, baseURL?: string) {
   const context = await browser.newContext({ baseURL, locale: "en-GB" });
   const page = await context.newPage();
-  await arriveFromOwnAddress(page);
+  await arriveAsVisitor(page);
   return page;
 }
 
@@ -170,7 +170,7 @@ test("a demo offers no Invitation, and its visitor cannot create a Group", async
 });
 
 test("Google brings the person back to the Invitation", async ({ page }) => {
-  await arriveFromOwnAddress(page);
+  await arriveAsVisitor(page);
   await page.route("https://accounts.google.com/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<title>Google</title>" }),
   );

@@ -1,8 +1,13 @@
 import { randomInt } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
+import { stubTurnstile } from "./captcha";
 
-/** Gives each visitor their own address, as the proxy would, so the rate limit does not mix them. */
-export async function arriveFromOwnAddress(page: Page) {
+/**
+ * Gives each visitor their own address, as the proxy would, so the rate limit does not mix them.
+ * Their captcha does not need Cloudflare's script.
+ */
+export async function arriveAsVisitor(page: Page) {
+  await stubTurnstile(page);
   const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
   await page.route("**/api/auth/**", (route) =>
     route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": ip } }),
@@ -11,7 +16,7 @@ export async function arriveFromOwnAddress(page: Page) {
 
 /** Opens a new Demo Group in English and returns its address. */
 export async function openDemo(page: Page) {
-  await arriveFromOwnAddress(page);
+  await arriveAsVisitor(page);
   await page.goto("/en");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/en\/groups\/[0-9a-f-]{36}$/, { timeout: 20_000 });

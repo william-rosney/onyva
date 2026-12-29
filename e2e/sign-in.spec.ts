@@ -1,10 +1,11 @@
 import { chromium, expect } from "@playwright/test";
 import { expectAccessible } from "./accessible";
-import { arriveFromOwnAddress, openDemo } from "./open-demo";
+import { stubTurnstile } from "./captcha";
+import { arriveAsVisitor, openDemo } from "./open-demo";
 import { askForCode, readCode, signIn, subjectsTo, test } from "./sign-in";
 
 test("a new person signs up with a code, after two mistakes", async ({ page, email }) => {
-  await arriveFromOwnAddress(page);
+  await arriveAsVisitor(page);
   await page.goto("/en");
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveTitle("Sign in · Onyva");
@@ -39,7 +40,7 @@ test("a new person signs up with a code, after two mistakes", async ({ page, ema
 });
 
 test("a person asks for another code, in French", async ({ page, email }) => {
-  await arriveFromOwnAddress(page);
+  await arriveAsVisitor(page);
   await page.goto("/fr/sign-in");
   await page.getByLabel("Adresse email").fill(email);
   await page.getByRole("button", { name: "Recevoir un code" }).click();
@@ -88,7 +89,7 @@ test("a demo visitor signs in and leaves the demo", async ({ page, email }) => {
 });
 
 test("a person leaves for Google, and is told when it did not work", async ({ page }) => {
-  await arriveFromOwnAddress(page);
+  await arriveAsVisitor(page);
   await page.route("https://accounts.google.com/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<title>Google</title>" }),
   );
@@ -106,6 +107,7 @@ test("a person leaves for Google, and is told when it did not work", async ({ pa
 });
 
 test("a person is told when too many codes were asked", async ({ page, email }) => {
+  await stubTurnstile(page);
   await page.route("**/api/auth/email-otp/**", (route) => route.fulfill({ status: 429 }));
   await page.goto("/en/sign-in");
   await page.getByLabel("Email address").fill(email);

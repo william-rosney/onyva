@@ -29,6 +29,7 @@ test("two visitors cannot see each other's demo", async ({ browser, page }) => {
 });
 
 test("a visitor is told when too many demos were opened", async ({ page }) => {
+  // The only test that loads the real Turnstile script. The others use `stubTurnstile`.
   await page.route("**/api/auth/sign-in/anonymous", (route) => route.fulfill({ status: 429 }));
   await page.goto("/fr");
   await page.getByRole("button", { name: "Essayer la démo" }).click();

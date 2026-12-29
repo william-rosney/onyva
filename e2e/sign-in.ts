@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { arriveFromOwnAddress } from "./open-demo";
+import { arriveAsVisitor } from "./open-demo";
 import { test as base } from "./test";
 
 const MAILPIT = "http://localhost:8026/api/v1";
@@ -34,7 +34,7 @@ export async function askForCode(page: Page, email: string) {
 }
 
 export async function signIn(page: Page, email: string) {
-  await arriveFromOwnAddress(page);
+  await arriveAsVisitor(page);
   await page.goto("/en/sign-in");
   await askForCode(page, email);
   await page.getByLabel("Six-digit code").fill(await readCode(email));
