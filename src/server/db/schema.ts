@@ -12,7 +12,6 @@ import {
   text,
   timestamp,
   unique,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -125,7 +124,7 @@ export const members = pgTable(
       .references(() => groups.id, { onDelete: "cascade" }),
     /**
      * Null for a Represented Member and for the fictional Members of a Demo Group. A Former Member
-     * keeps theirs, to find every name an account left behind and the place they may come back to.
+     * keeps theirs, to find the name an account left behind and the place they may come back to.
      */
     userId: uuid().references(() => users.id),
     name: text().notNull(),
@@ -137,10 +136,7 @@ export const members = pgTable(
     leftAt: instant(),
   },
   (t) => [
-    // Someone who left, then took over the place of a Represented Member, has a row for each.
-    uniqueIndex()
-      .on(t.groupId, t.userId)
-      .where(sql`${t.leftAt} is null`),
+    unique().on(t.groupId, t.userId),
     unique().on(t.id, t.groupId),
     index().on(t.userId),
     check(
@@ -162,7 +158,7 @@ export const invitations = pgTable("invitations", {
   createdAt: instant().notNull().defaultNow(),
 });
 
-/** The link that gives the place of one Represented Member to whoever uses it first. */
+/** The Takeover Link, which gives the place of one Represented Member to whoever uses it first. */
 export const takeoverLinks = pgTable(
   "takeover_links",
   {

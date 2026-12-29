@@ -167,7 +167,10 @@ const zones = [
   { answer: "none", colors: "border-2 border-dashed border-ink/60" },
 ] as const;
 
-/** Every Member's face, grouped by answer, with those who have not answered yet. */
+/**
+ * The faces of those who voted, grouped by answer, and of the Members who have not. On a past
+ * Activity, those who voted may have left the Group since.
+ */
 function Answers({
   group: { id: groupId, me },
   activity,
@@ -179,7 +182,13 @@ function Answers({
 }) {
   const t = useTranslations("Activity");
   const answers = new Map(activity.votes.map(({ memberId, answer }) => [memberId, answer]));
-  const byAnswer = Map.groupBy(members, ({ id }) => answers.get(id) ?? "none");
+  const faces = [
+    ...activity.votes.map(({ memberId, name, answer }) => ({ id: memberId, name, answer })),
+    ...members
+      .filter(({ id }) => !answers.has(id))
+      .map((member) => ({ ...member, answer: "none" })),
+  ];
+  const byAnswer = Map.groupBy(faces, ({ answer }) => answer);
   const voters = allowedVoters(me, activity, members)
     .map(({ id, name }) => ({ id, name, isMe: id === me.id, answer: answers.get(id) }))
     .sort((a, b) => Number(b.isMe) - Number(a.isMe));

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isTimezone } from "@/lib/zoned-time";
 import type { Database } from "@/server/db/client";
 import { groups, members } from "@/server/db/schema";
-import { isCurrentMember, requireAccount, requireMembership } from "./membership";
+import { currentMembers, isCurrentMember, requireAccount, requireMembership } from "./membership";
 
 export const memberName = z.string().trim().min(1).max(60);
 
@@ -52,14 +52,5 @@ export async function readGroup(db: Database, userId: string, groupId: string) {
 /** The Members of the Group now, by name. Former Members are not among them. */
 export async function listMembers(db: Database, userId: string, groupId: string) {
   const { group } = await requireMembership(db, userId, groupId);
-  return db
-    .select({
-      id: members.id,
-      name: members.name,
-      role: members.role,
-      isRepresented: members.isRepresented,
-    })
-    .from(members)
-    .where(and(eq(members.groupId, group.id), isCurrentMember))
-    .orderBy(asc(members.name), asc(members.id));
+  return currentMembers(db, group);
 }

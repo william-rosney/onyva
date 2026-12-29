@@ -1,12 +1,11 @@
-import { and, eq, gt, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { activities, members, takeoverLinks, votes } from "@/server/db/schema";
 import { memberName } from "./groups";
 import { announceChange } from "./live";
 import {
   AccessDenied,
-  isCurrentMember,
-  isId,
+  currentMembers,
   lockMembers,
   requireMembership,
   type Membership,
@@ -22,7 +21,7 @@ export class MemberGone extends Error {
   override name = "MemberGone";
 }
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /** Runs what an Admin does to the Members, one change at a time in a Group, then announces it. */
 export async function asAdmin<Result>(
@@ -41,53 +40,49 @@ export async function asAdmin<Result>(
   });
 }
 
-/** Finds a Member of the Group. One of another Group is as gone as an unknown one. */
-export async function requireCurrentMember(
-  db: Pick<Database, "select">,
-  groupId: string,
+/** Finds someone among the Members of the Group, where those of another Group are not. */
+export function requireAmong<Member extends { id: string }>(
+  groupMembers: Member[],
   memberId: string,
-) {
-  if (!isId(memberId)) throw new MemberGone();
-  const [member] = await db
-    .select({
-      id: members.id,
-      userId: members.userId,
-      role: members.role,
-      isRepresented: members.isRepresented,
-    })
-    .from(members)
-    .where(and(eq(members.id, memberId), eq(members.groupId, groupId), isCurrentMember));
+): Member {
+  const member = groupMembers.find(({ id }) => id === memberId);
   if (!member) throw new MemberGone();
   return member;
 }
 
-/**
- * Whether a Member can act as an Admin, which takes an account. The fictional Members of a Demo
- * Group stand for people who have one.
- */
-const canBeAdmin = (
-  { expiresAt }: Membership["group"],
-  member: { userId: string | null; isRepresented: boolean },
-) => !member.isRepresented && (member.userId !== null || expiresAt !== null);
+export type MemberChange = "promote" | "demote" | "remove";
 
-/** Refuses to go on when no Admin would be left without this Member. */
-async function requireAnotherAdmin(
-  tx: Transaction,
-  { group }: Membership,
-  memberId: string,
-): Promise<void> {
-  const others = await tx.$count(
-    members,
-    and(
-      eq(members.groupId, group.id),
-      ne(members.id, memberId),
-      eq(members.role, "admin"),
-      eq(members.isRepresented, false),
-      group.expiresAt ? undefined : isNotNull(members.userId),
-      isCurrentMember,
-    ),
+type ListedMember = Membership["member"] & { canBeAdmin: boolean };
+
+const isLastAdmin = (target: ListedMember, groupMembers: ListedMember[]) =>
+  target.role === "admin" &&
+  !groupMembers.some(
+    ({ id, role, canBeAdmin }) => id !== target.id && role === "admin" && canBeAdmin,
   );
-  if (others === 0) throw new LastAdmin();
+
+/** What someone may do to a Member of their Group now. The server applies the same rule. */
+export function allowedMemberChanges(
+  me: Membership["member"],
+  target: ListedMember,
+  groupMembers: ListedMember[],
+): MemberChange[] {
+  if (me.role !== "admin") return [];
+  const changes: MemberChange[] = [];
+  if (target.role === "member" && target.canBeAdmin) changes.push("promote");
+  if (target.role === "admin" && !isLastAdmin(target, groupMembers)) changes.push("demote");
+  // Leaving is another operation, which the person asks for themselves.
+  if (target.id !== me.id) changes.push("remove");
+  return changes;
+}
+
+function requireAllowed(
+  change: MemberChange,
+  me: Membership["member"],
+  target: ListedMember,
+  groupMembers: ListedMember[],
+): void {
+  if (allowedMemberChanges(me, target, groupMembers).includes(change)) return;
+  throw isLastAdmin(target, groupMembers) ? new LastAdmin() : new AccessDenied();
 }
 
 /** Adds someone who has no account. An Admin votes for them until they take over their place. */
@@ -101,22 +96,27 @@ export const addRepresentedMember = (db: Database, userId: string, groupId: stri
   });
 
 /**
- * Makes someone a Former Member. Their upcoming Votes go. Their Activities stay, with their name,
- * and so do their past Votes, which are only shown again if they come back.
+ * Makes someone a Former Member. Their upcoming Votes go. Their Activities and their past Votes
+ * stay, with their name.
  */
 export const removeMember = (db: Database, userId: string, groupId: string, memberId: string) =>
-  asAdmin(db, userId, groupId, async (tx, membership) => {
-    const { group, member } = membership;
-    const target = await requireCurrentMember(tx, group.id, memberId);
-    if (target.role === "admin") await requireAnotherAdmin(tx, membership, target.id);
-    // Leaving is another operation, which the person asks for themselves.
-    if (target.id === member.id) throw new AccessDenied();
+  asAdmin(db, userId, groupId, async (tx, { group, member }) => {
+    const everyone = await currentMembers(tx, group);
+    const target = requireAmong(everyone, memberId);
+    requireAllowed("remove", member, target, everyone);
 
     await tx
       .update(members)
       .set({ leftAt: sql`now()`, role: "member" })
       .where(eq(members.id, target.id));
-    await tx.delete(takeoverLinks).where(eq(takeoverLinks.memberId, target.id));
+    // An Admin may have copied any of the Takeover Links, and could come back with it.
+    await tx
+      .delete(takeoverLinks)
+      .where(
+        target.role === "admin"
+          ? eq(takeoverLinks.groupId, group.id)
+          : eq(takeoverLinks.memberId, target.id),
+      );
     const upcoming = tx
       .select({ id: activities.id })
       .from(activities)
@@ -134,33 +134,10 @@ export const setRole = (
   memberId: string,
   role: Membership["member"]["role"],
 ) =>
-  asAdmin(db, userId, groupId, async (tx, membership) => {
-    const target = await requireCurrentMember(tx, membership.group.id, memberId);
-    if (role === "admin" && !canBeAdmin(membership.group, target)) throw new AccessDenied();
-    if (role === "member" && target.role === "admin") {
-      await requireAnotherAdmin(tx, membership, target.id);
-    }
+  asAdmin(db, userId, groupId, async (tx, { group, member }) => {
+    const everyone = await currentMembers(tx, group);
+    const target = requireAmong(everyone, memberId);
+    if (target.role === role) return;
+    requireAllowed(role === "admin" ? "promote" : "demote", member, target, everyone);
     await tx.update(members).set({ role }).where(eq(members.id, target.id));
   });
-
-export type MemberChange = "promote" | "demote" | "remove";
-
-type ListedMember = Membership["member"] & { isRepresented: boolean };
-
-/** What someone may do to a Member of their Group now. The server has the last word. */
-export function allowedMemberChanges(
-  me: Membership["member"],
-  target: ListedMember,
-  groupMembers: ListedMember[],
-): MemberChange[] {
-  if (me.role !== "admin") return [];
-  const changes: MemberChange[] = [];
-  if (target.role === "admin") {
-    const hasOther = groupMembers.some(({ id, role }) => role === "admin" && id !== target.id);
-    if (hasOther) changes.push("demote");
-  } else if (!target.isRepresented) {
-    changes.push("promote");
-  }
-  if (target.id !== me.id) changes.push("remove");
-  return changes;
-}

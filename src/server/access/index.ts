@@ -1,8 +1,10 @@
 /**
  * The access rules. All Group data is read and written through this module, and nothing else
- * imports the Group tables. Each function takes the caller's user id and refuses with
- * `AccessDenied`. Only `openInvitation` and `openTakeoverLink` also answer someone who is not signed
- * in. Every rule has an integration test for the allowed and the refused case.
+ * imports the Group tables. Each function takes the caller's user id, and throws `AccessDenied` when
+ * the caller may not do this at all. What the present state does not allow has its own error, such
+ * as `VotingClosed`, `LastAdmin` or `MemberGone`, for the interface to explain. Only
+ * `openInvitation` and `openTakeoverLink` also answer someone who is not signed in. Every rule has
+ * an integration test for the allowed and the refused case.
  */
 export {
   activityInput,

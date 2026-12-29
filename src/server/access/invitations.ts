@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { groups, invitations, members } from "@/server/db/schema";
 import { memberName } from "./groups";
@@ -116,22 +116,12 @@ export async function joinGroup(
     await lockMembers(tx, group.id);
     if (await isMemberOf(tx, userId, group.id)) return { groupId: group.id };
 
-    const [former] = await tx
-      .select({ id: members.id })
-      .from(members)
-      .where(
-        and(eq(members.groupId, group.id), eq(members.userId, userId), isNotNull(members.leftAt)),
-      )
-      .orderBy(desc(members.leftAt))
-      .limit(1);
-    if (former) {
-      await tx
-        .update(members)
-        .set({ name: parsedName, role: "member", leftAt: null })
-        .where(eq(members.id, former.id));
-    } else {
-      await tx.insert(members).values({ groupId: group.id, userId, name: parsedName });
-    }
+    const place = { name: parsedName, role: "member" as const, leftAt: null };
+    await tx
+      .insert(members)
+      .values({ groupId: group.id, userId, ...place })
+      // A Former Member still has theirs.
+      .onConflictDoUpdate({ target: [members.groupId, members.userId], set: place });
     await announceChange(tx, group.id);
     return { groupId: group.id };
   });

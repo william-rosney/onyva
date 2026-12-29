@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db/client";
 import { groups, members, users } from "@/server/db/schema";
@@ -72,6 +72,26 @@ export async function lockMembers(
 ): Promise<void> {
   if (!isId(groupId)) throw new AccessDenied();
   await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for(strength);
+}
+
+/** Who is in the Group now, for a caller already known to belong to it. */
+export async function currentMembers(db: Pick<Database, "select">, group: Membership["group"]) {
+  const rows = await db
+    .select({
+      id: members.id,
+      userId: members.userId,
+      name: members.name,
+      role: members.role,
+      isRepresented: members.isRepresented,
+    })
+    .from(members)
+    .where(and(eq(members.groupId, group.id), isCurrentMember))
+    .orderBy(asc(members.name), asc(members.id));
+  return rows.map(({ userId, ...member }) => ({
+    ...member,
+    /** It takes an account, which the fictional Members of a Demo Group are taken to have. */
+    canBeAdmin: !member.isRepresented && (userId !== null || group.expiresAt !== null),
+  }));
 }
 
 /** What belongs to no Group yet needs an account, which a demo visitor does not have. */

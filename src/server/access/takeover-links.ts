@@ -1,12 +1,13 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, notInArray, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
-import { groups, members, takeoverLinks } from "@/server/db/schema";
+import { activities, groups, members, takeoverLinks, votes } from "@/server/db/schema";
 import { allowsInvitation } from "./invitations";
 import { newLink } from "./links";
 import { announceChange } from "./live";
-import { asAdmin, requireCurrentMember } from "./members";
+import { asAdmin, requireAmong, type Transaction } from "./members";
 import {
   AccessDenied,
+  currentMembers,
   isCurrentMember,
   isMemberOf,
   lockMembers,
@@ -16,7 +17,7 @@ import {
 } from "./membership";
 
 /**
- * The link was used, has expired, was revoked or replaced, or never existed. These are not told
+ * The Takeover Link was used, has expired, was revoked or replaced, or never existed. These are not told
  * apart, as nothing is kept of a link that no longer works.
  */
 export class TakeoverClosed extends Error {
@@ -41,14 +42,14 @@ async function requireOfferable(
   memberId: string,
 ) {
   if (!allowsInvitation(member, group)) throw new AccessDenied();
-  const target = await requireCurrentMember(db, group.id, memberId);
+  const target = requireAmong(await currentMembers(db, group), memberId);
   if (!allowsTakeoverLink(member, group, target)) throw new AccessDenied();
   return target;
 }
 
 const isUsable = gt(takeoverLinks.expiresAt, sql`now()`);
 
-/** The current link to the place of a Represented Member, or null when there is none. */
+/** The current Takeover Link of a Represented Member, or null when there is none. */
 export async function readTakeoverLink(
   db: Database,
   userId: string,
@@ -63,7 +64,7 @@ export async function readTakeoverLink(
   return link ?? null;
 }
 
-/** Makes a new link, which replaces the previous one. The first person to use it gets the place. */
+/** Makes a new Takeover Link, which replaces the previous one. The first person to use it gets the place. */
 export const createTakeoverLink = (
   db: Database,
   userId: string,
@@ -79,7 +80,7 @@ export const createTakeoverLink = (
       .onConflictDoUpdate({ target: takeoverLinks.memberId, set: link });
   });
 
-/** The link stops working at once. */
+/** The Takeover Link stops working at once. */
 export const revokeTakeoverLink = (
   db: Database,
   userId: string,
@@ -91,7 +92,7 @@ export const revokeTakeoverLink = (
     await tx.delete(takeoverLinks).where(eq(takeoverLinks.memberId, target.id));
   });
 
-/** Finds the place a link leads to. One in a Demo Group is never found, whatever the table holds. */
+/** Finds the place a Takeover Link leads to. One in a Demo Group is never found, whatever the table holds. */
 async function findPlace(db: Pick<Database, "select">, token: string) {
   const [place] = await db
     .select({
@@ -117,7 +118,7 @@ async function findPlace(db: Pick<Database, "select">, token: string) {
 }
 
 /**
- * What someone who has the link sees before using it: whose place it is, and whether they are
+ * What someone who has the Takeover Link sees before using it: whose place it is, and whether they are
  * already in the Group. Holding the link is the permission, so `userId` is null for a signed-out
  * person.
  */
@@ -132,8 +133,34 @@ export async function openTakeoverLink(
 }
 
 /**
+ * Brings what a Former Member left in the Group to the place they now take, then forgets the old
+ * one, as a person has a single place in a Group. Their old Votes only fill the gaps of the new one.
+ */
+async function moveOldPlace(tx: Transaction, userId: string, groupId: string, memberId: string) {
+  const [old] = await tx
+    .select({ id: members.id })
+    .from(members)
+    .where(and(eq(members.groupId, groupId), eq(members.userId, userId)));
+  if (!old) return;
+  await tx
+    .update(activities)
+    .set({ proposedBy: memberId })
+    .where(eq(activities.proposedBy, old.id));
+  const answered = tx
+    .select({ activityId: votes.activityId })
+    .from(votes)
+    .where(eq(votes.memberId, memberId));
+  await tx
+    .update(votes)
+    .set({ memberId })
+    .where(and(eq(votes.memberId, old.id), notInArray(votes.activityId, answered)));
+  // The Votes that were not moved go with it.
+  await tx.delete(members).where(eq(members.id, old.id));
+}
+
+/**
  * Gives the caller the place of the Represented Member, with its name and its Votes. From then on
- * they vote for themselves, and no Admin can. The link is used up.
+ * they vote for themselves, and no Admin can. The Takeover Link is used up.
  */
 export async function takeOver(
   db: Database,
@@ -146,6 +173,7 @@ export async function takeOver(
     // Read again: someone else may have used the link, or an Admin revoked it, before the lock.
     const { groupId, memberId } = await findPlace(tx, token);
     if (await isMemberOf(tx, userId, groupId)) throw new AlreadyMember();
+    await moveOldPlace(tx, userId, groupId, memberId);
     await tx.update(members).set({ userId, isRepresented: false }).where(eq(members.id, memberId));
     await tx.delete(takeoverLinks).where(eq(takeoverLinks.memberId, memberId));
     await announceChange(tx, groupId);

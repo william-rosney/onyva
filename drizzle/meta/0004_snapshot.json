@@ -1,5 +1,5 @@
 {
-  "id": "9a6ee263-bc14-467d-a19e-8cfc2f5162e7",
+  "id": "e802509d-e735-40ca-a953-8abefd176ec6",
   "prevId": "001b06ed-91e1-469c-b97e-673cc193a11b",
   "version": "7",
   "dialect": "postgresql",
@@ -480,28 +480,6 @@
         }
       },
       "indexes": {
-        "members_group_id_user_id_index": {
-          "name": "members_group_id_user_id_index",
-          "columns": [
-            {
-              "expression": "group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"members\".\"left_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "members_user_id_index": {
           "name": "members_user_id_index",
           "columns": [
@@ -548,6 +526,14 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
+        "members_groupId_userId_unique": {
+          "name": "members_groupId_userId_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "group_id",
+            "user_id"
+          ]
+        },
         "members_id_groupId_unique": {
           "name": "members_id_groupId_unique",
           "nullsNotDistinct": false,
