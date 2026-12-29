@@ -26,8 +26,9 @@ export function ManageLink({
   link: string | null;
   /** When the link ends, in the Group's timezone. */
   expiry: string | null;
-  create: () => Promise<void>;
-  revoke: () => Promise<void>;
+  /** Both return "done" when the link was really changed. */
+  create: () => Promise<string>;
+  revoke: () => Promise<string>;
 }) {
   const t = useTranslations(texts);
   const { outcome, setOutcome, question, isPending, status, run, decline, asks } = useChange<
@@ -36,11 +37,8 @@ export function ManageLink({
   >("failed");
   const input = useRef<HTMLInputElement>(null);
 
-  const change = (action: () => Promise<void>, done: Outcome) =>
-    run(async () => {
-      await action();
-      return done;
-    });
+  const change = (action: () => Promise<string>, done: Outcome) =>
+    run(async () => ((await action()) === "done" ? done : undefined));
 
   async function copy(text: string) {
     setOutcome(undefined);

@@ -32,16 +32,18 @@ export async function submitRepresentedMember(
 }
 
 /**
- * Applies a change to a Member, then shows the page again. When it was refused because someone
- * else changed the Member or the caller's role first, the page shows what is left, or leads away.
+ * Applies a change to a Member, then shows the page again. "outdated" means that nothing was done,
+ * because the Member or the caller's role had changed first: the page shows what is left, or leads
+ * away.
  */
-async function apply(change: Promise<unknown>): Promise<"done" | "lastAdmin"> {
-  let result: "done" | "lastAdmin" = "done";
+async function apply(change: Promise<unknown>): Promise<"done" | "lastAdmin" | "outdated"> {
+  let result: Awaited<ReturnType<typeof apply>> = "done";
   try {
     await change;
   } catch (error) {
     if (error instanceof LastAdmin) result = "lastAdmin";
-    else if (!(error instanceof AccessDenied || error instanceof MemberGone)) throw error;
+    else if (error instanceof AccessDenied || error instanceof MemberGone) result = "outdated";
+    else throw error;
   }
   refresh();
   return result;
@@ -53,10 +55,10 @@ export async function changeMember(groupId: string, memberId: string, change: Me
   return apply(setRole(...caller, memberId, change === "promote" ? "admin" : "member"));
 }
 
-export async function createPlaceLink(groupId: string, memberId: string): Promise<void> {
-  await apply(createTakeoverLink(getDb(), await getUserId(), groupId, memberId));
+export async function offerTakeoverLink(groupId: string, memberId: string) {
+  return apply(createTakeoverLink(getDb(), await getUserId(), groupId, memberId));
 }
 
-export async function revokePlaceLink(groupId: string, memberId: string): Promise<void> {
-  await apply(revokeTakeoverLink(getDb(), await getUserId(), groupId, memberId));
+export async function withdrawTakeoverLink(groupId: string, memberId: string) {
+  return apply(revokeTakeoverLink(getDb(), await getUserId(), groupId, memberId));
 }

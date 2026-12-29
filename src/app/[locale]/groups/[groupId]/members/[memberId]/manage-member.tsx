@@ -15,6 +15,12 @@ const outcomes = {
   remove: "nowRemoved",
 } satisfies Record<MemberChange, Outcome>;
 
+/** The words of each question. An Admin is only asked about demoting themselves. */
+const questions = {
+  demote: { title: "confirmStepDown", decline: "stay", accept: "confirmStop" },
+  remove: { title: "confirmRemove", decline: "keep", accept: "confirm" },
+} as const;
+
 /**
  * Changes the role of a Member or removes them. What the Admin could not undo alone asks to
  * confirm: removing someone, and giving up their own role.
@@ -33,12 +39,13 @@ export function ManageMember({
   const t = useTranslations("Members");
   const { outcome, question, isPending, status, run, decline, asks } = useChange<
     Outcome,
-    "demote" | "remove"
+    keyof typeof questions
   >("changeFailed");
 
   const change = (wanted: MemberChange) =>
     run(async () => {
       const result = await changeMember(groupId, id, wanted);
+      if (result === "outdated") return undefined;
       return result === "lastAdmin" ? result : outcomes[wanted];
     });
 
@@ -48,10 +55,10 @@ export function ManageMember({
       <ChangeOutcome status={status}>{outcome && t(outcome, { name })}</ChangeOutcome>
       {question && changes.includes(question) ? (
         <Confirmation
-          question={question === "remove" ? t("confirmRemove", { name }) : t("confirmStepDown")}
+          question={t(questions[question].title, { name })}
           effect={question === "remove" ? removeEffect : t("stepDownEffect")}
-          decline={t(question === "remove" ? "keep" : "stay")}
-          accept={t(isPending ? "saving" : question === "remove" ? "confirm" : "confirmStop")}
+          decline={t(questions[question].decline)}
+          accept={t(isPending ? "saving" : questions[question].accept)}
           isPending={isPending}
           onDecline={decline}
           onAccept={() => change(question)}

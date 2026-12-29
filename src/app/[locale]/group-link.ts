@@ -1,4 +1,4 @@
-/** A link that brings someone into a Group: the Invitation, or the place of a Represented Member. */
+/** A link that brings someone into a Group: the Invitation, or a Takeover Link. */
 export type GroupLink = { kind: "invitation" | "takeover"; token: string };
 
 const pages = { invitation: "/invitations", takeover: "/takeovers" };

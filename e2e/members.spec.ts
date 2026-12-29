@@ -1,10 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import type { Sql } from "postgres";
+import { addDays, dayOf } from "../src/lib/calendar";
 import { expectAccessible } from "./accessible";
 import { groupIdOf, openDemo, viewAs } from "./open-demo";
 import { createGroup, deletePerson, newPerson, signInHere } from "./people";
 import { signIn, test } from "./sign-in";
 
+test.use({ timezoneId: "Europe/Paris" });
 // People really sign in here, with the captcha and an email, and some tests open a second browser.
 test.describe.configure({ timeout: 60_000 });
 
@@ -127,7 +129,7 @@ test("an Admin adds a Represented Member with only a name", async ({ page }) => 
   await expect(answers(page, "No answer yet")).toContainText("Paul");
 });
 
-test("the person who opens the takeover link gets the place and its Votes, live for the Admin", async ({
+test("the person who opens the Takeover Link gets the place and its Votes, live for the Admin", async ({
   page,
   email,
   browser,
@@ -184,7 +186,7 @@ test("the person who opens the takeover link gets the place and its Votes, live 
   }
 });
 
-test("a Member cannot use a takeover link, which stays usable until it is replaced", async ({
+test("a Member cannot use a Takeover Link, which stays usable until it is replaced", async ({
   page,
   email,
 }) => {
@@ -278,4 +280,36 @@ test("a removed Member loses their open page at once, and their Activity stays",
     await sql`delete from groups where id = ${groupId}`;
     await deletePerson(sql, guestEmail);
   }
+});
+
+test("a Former Member is still shown among the voters of a past Activity", async ({ page }) => {
+  const url = await openDemo(page);
+  await page.goto(`${url}/members`);
+  await openMember(page, "Karim");
+  await page.getByRole("button", { name: "Remove from the group" }).click();
+  await page.getByRole("button", { name: "Yes, remove them" }).click();
+  await expect(page).toHaveURL(/\/members$/);
+  const yesterday = addDays(dayOf(new Date(), "Europe/Paris"), -1);
+  await page.goto(`${url}?date=${yesterday}`);
+  await page.getByRole("link", { name: "Board game night" }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { name: "Maybe (1)" })).toBeVisible();
+  await expect(answers(page, "Maybe")).toContainText("Karim");
+  await expect(answers(page, "No answer yet")).toContainText("Grandma Rose");
+  await expect(answers(page, "No answer yet")).not.toContainText("Karim");
+  await expectAccessible(page);
+});
+
+test("a change that came too late is not announced as done", async ({ page, sql }) => {
+  const url = await openDemo(page);
+  // A page left open without updates still offers what is no longer possible.
+  await page.route("**/live", (route) => route.abort());
+  await page.goto(`${url}/members`);
+  await openMember(page, "Karim");
+  await sql`update members set left_at = now()
+    where group_id = ${groupIdOf(url)} and name = 'Karim'`;
+  await page.getByRole("button", { name: "Make admin" }).click();
+  await expect(page).toHaveURL(/\/members$/);
+  await expect(member(page, "Léa")).toBeVisible();
+  await expect(member(page, "Karim")).toBeHidden();
+  await expect(page.getByText("is now an admin")).toBeHidden();
 });

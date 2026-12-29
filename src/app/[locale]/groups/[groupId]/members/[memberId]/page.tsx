@@ -10,7 +10,7 @@ import { LiveUpdates } from "../../live-updates";
 import { getUserId, loadGroup, loadMembers, orNotFound, type Group } from "../../load";
 import { ManageLink } from "../../manage-link";
 import { MemberFace } from "../../member-face";
-import { createPlaceLink, revokePlaceLink } from "../actions";
+import { offerTakeoverLink, withdrawTakeoverLink } from "../actions";
 import { ManageMember } from "./manage-member";
 
 type Props = PageProps<"/[locale]/groups/[groupId]/members/[memberId]">;
@@ -61,23 +61,21 @@ export default async function MemberPage({ params }: Props) {
         groupId={groupId}
         member={{ id: member.id, name: member.name, isMe: member.id === group.me.id }}
         changes={changes}
-        removeEffect={t(
-          member.isRepresented
-            ? "removeRepresentedEffect"
-            : group.expiresAt
-              ? "removeEffect"
-              : "removeEffectWithInvitation",
-        )}
+        removeEffect={[
+          t(member.isRepresented ? "removeRepresentedEffect" : "removeEffect"),
+          ...(member.isRepresented || group.expiresAt ? [] : [t("removeInvitationEffect")]),
+          ...(member.role === "member" || group.expiresAt ? [] : [t("removeAdminEffect")]),
+        ].join(" ")}
       />
       {allowsTakeoverLink(group.me, group, member) && (
-        <PlaceLink group={group} memberId={member.id} name={member.name} />
+        <TakeoverLink group={group} memberId={member.id} name={member.name} />
       )}
     </main>
   );
 }
 
-/** The takeover link of a Represented Member. */
-async function PlaceLink({
+/** The Takeover Link of a Represented Member. */
+async function TakeoverLink({
   group,
   memberId,
   name,
@@ -100,8 +98,8 @@ async function PlaceLink({
       <ManageLink
         texts="TakeoverLink"
         label={t("link", { name })}
-        create={createPlaceLink.bind(null, group.id, memberId)}
-        revoke={revokePlaceLink.bind(null, group.id, memberId)}
+        create={offerTakeoverLink.bind(null, group.id, memberId)}
+        revoke={withdrawTakeoverLink.bind(null, group.id, memberId)}
         link={
           link &&
           new URL(groupLinkHref({ kind: "takeover", token: link.token }), getEnv().APP_URL).href

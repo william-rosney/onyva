@@ -151,7 +151,7 @@ test("a demo offers no Invitation, and its visitor cannot create a Group", async
 
 for (const [name, kind, path] of [
   ["the Invitation", "invitation", "invitations"],
-  ["the takeover link", "takeover", "takeovers"],
+  ["the Takeover Link", "takeover", "takeovers"],
 ] as const)
   test(`Google brings the person back to ${name}`, async ({ page }) => {
     await arriveAsVisitor(page);

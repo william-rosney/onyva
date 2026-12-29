@@ -44,7 +44,7 @@ export function MemberNameForm({
           {failure === "closed" ? closed : failure && t(failure)}
         </p>
         <button type="submit" disabled={isPending} className={primaryButtonClass}>
-          {t(isPending ? "joining" : "join")}
+          {t(isPending ? "submitting" : "submit")}
         </button>
       </div>
     </form>

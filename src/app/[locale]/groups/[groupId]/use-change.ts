@@ -23,11 +23,11 @@ export function useChange<Outcome extends string, Question extends string>(faile
     /** For the element that says the outcome. */
     status,
 
-    /** Runs a change, which returns its outcome. */
-    run(change: () => Promise<Outcome>) {
+    /** Runs a change, which returns its outcome, or nothing when the page speaks for itself. */
+    run(change: () => Promise<Outcome | undefined>) {
       setOutcome(undefined);
       startTransition(async () => {
-        let next = failed;
+        let next: Outcome | undefined = failed;
         try {
           next = await change();
         } catch (error) {
