@@ -2,7 +2,13 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db/client";
 import { activities, activityIllustration, members, votes } from "@/server/db/schema";
-import { AccessDenied, isId, requireMembership, type Membership } from "./membership";
+import {
+  AccessDenied,
+  isCurrentMember,
+  isId,
+  requireMembership,
+  type Membership,
+} from "./membership";
 
 export type Illustration = (typeof activityIllustration.enumValues)[number];
 
@@ -20,7 +26,7 @@ const activityColumns = {
   proposedBy: { id: members.id, name: members.name },
 };
 
-/** All of a Group's Activities in order of date, each with its Votes. */
+/** All of a Group's Activities in order of date, each with the Votes of its current Members. */
 export async function listActivities(db: Database, userId: string, groupId: string) {
   const { group } = await requireMembership(db, userId, groupId);
   const [activityRows, voteRows] = await Promise.all([
@@ -33,7 +39,8 @@ export async function listActivities(db: Database, userId: string, groupId: stri
     db
       .select({ activityId: votes.activityId, memberId: votes.memberId, answer: votes.answer })
       .from(votes)
-      .where(eq(votes.groupId, group.id)),
+      .innerJoin(members, eq(members.id, votes.memberId))
+      .where(and(eq(votes.groupId, group.id), isCurrentMember)),
   ]);
 
   const votesByActivity = Map.groupBy(voteRows, (vote) => vote.activityId);
@@ -64,7 +71,8 @@ export async function readActivity(
     db
       .select({ memberId: votes.memberId, answer: votes.answer })
       .from(votes)
-      .where(and(eq(votes.groupId, group.id), eq(votes.activityId, activityId))),
+      .innerJoin(members, eq(members.id, votes.memberId))
+      .where(and(eq(votes.groupId, group.id), eq(votes.activityId, activityId), isCurrentMember)),
   ]);
   if (!activity) throw new AccessDenied();
   return { ...activity, votes: voteRows };

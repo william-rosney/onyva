@@ -51,7 +51,13 @@ export async function GET(
   try {
     unfollow = await followGroup(getDb(), session.user.id, (await params).groupId, {
       onChange: () => send("change"),
-      onRefused: end,
+      // The page reads the Group again one last time, and finds that it is out of reach.
+      onRefused: () => {
+        if (isOver) return;
+        send("change");
+        end();
+      },
+      onFailed: end,
     });
     // The visitor may have left, or been refused, while this was starting.
     if (isOver) unfollow();

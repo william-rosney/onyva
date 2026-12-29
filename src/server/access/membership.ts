@@ -16,6 +16,19 @@ export type Membership = {
   member: { id: string; role: "admin" | "member" };
 };
 
+/** Leaves out Former Members, whose rows stay for their Activities. */
+export const isCurrentMember = isNull(members.leftAt);
+
+export const isMemberOf = async (
+  db: Pick<Database, "$count">,
+  userId: string,
+  groupId: string,
+): Promise<boolean> =>
+  (await db.$count(
+    members,
+    and(eq(members.groupId, groupId), eq(members.userId, userId), isCurrentMember),
+  )) > 0;
+
 /** Every read and write of a Group starts here. */
 export async function requireMembership(
   db: Pick<Database, "select">,
@@ -39,11 +52,26 @@ export async function requireMembership(
       and(
         eq(members.userId, userId),
         eq(members.groupId, groupId),
+        isCurrentMember,
         or(isNull(groups.expiresAt), gt(groups.expiresAt, sql`now()`)),
       ),
     );
   if (!membership) throw new AccessDenied();
   return membership;
+}
+
+/**
+ * Makes changes to who is in a Group, and in which role, wait for each other until the end of the
+ * transaction. "share" only keeps them out, for what relies on the Members staying as they are.
+ * Take it before reading any Member, or what was read may already be out of date.
+ */
+export async function lockMembers(
+  tx: Pick<Database, "select">,
+  groupId: string,
+  strength: "no key update" | "share" = "no key update",
+): Promise<void> {
+  if (!isId(groupId)) throw new AccessDenied();
+  await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for(strength);
 }
 
 /** What belongs to no Group yet needs an account, which a demo visitor does not have. */

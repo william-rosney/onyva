@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isTimezone } from "@/lib/zoned-time";
 import type { Database } from "@/server/db/client";
 import { groups, members } from "@/server/db/schema";
-import { requireAccount, requireMembership } from "./membership";
+import { isCurrentMember, requireAccount, requireMembership } from "./membership";
 
 export const memberName = z.string().trim().min(1).max(60);
 
@@ -40,7 +40,7 @@ export async function listGroups(db: Database, userId: string) {
     .select({ id: groups.id, name: groups.name, role: members.role })
     .from(members)
     .innerJoin(groups, eq(groups.id, members.groupId))
-    .where(and(eq(members.userId, userId), isNull(groups.expiresAt)))
+    .where(and(eq(members.userId, userId), isCurrentMember, isNull(groups.expiresAt)))
     .orderBy(asc(groups.name), asc(groups.id));
 }
 
@@ -49,6 +49,7 @@ export async function readGroup(db: Database, userId: string, groupId: string) {
   return { ...group, me: member };
 }
 
+/** The Members of the Group now, by name. Former Members are not among them. */
 export async function listMembers(db: Database, userId: string, groupId: string) {
   const { group } = await requireMembership(db, userId, groupId);
   return db
@@ -59,6 +60,6 @@ export async function listMembers(db: Database, userId: string, groupId: string)
       isRepresented: members.isRepresented,
     })
     .from(members)
-    .where(eq(members.groupId, group.id))
+    .where(and(eq(members.groupId, group.id), isCurrentMember))
     .orderBy(asc(members.name), asc(members.id));
 }

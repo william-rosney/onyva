@@ -39,8 +39,12 @@ _Avoid_: Deleted, removed
 A Member with no account of their own, added by an Admin who casts their Votes for them. If the person signs up later, they take over that place and its Votes.
 _Avoid_: Guest, proxy, offline member
 
+**Takeover Link**:
+The means by which one person takes over the place of a given Represented Member. It works once.
+_Avoid_: Claim link, Invitation (which brings in new Members)
+
 **Former Member**:
-Someone who has left a Group but whose Activities remain on its Calendar.
+Someone who has left a Group, or was removed from it, but whose Activities remain on its Calendar.
 
 **Demo Group**:
 A temporary Group filled with fictional Members and Activities, created for a single visitor and invisible to everyone else.

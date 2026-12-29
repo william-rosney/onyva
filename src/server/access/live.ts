@@ -10,16 +10,20 @@ export async function announceChange(db: Pick<Database, "execute">, groupId: str
 }
 
 /**
- * Calls `onChange` once at the start, then each time the Votes or the Members of the Group, or the
- * role of a demo visitor, may have changed. It carries no data: the caller reads the Group again, under the usual
- * rules. Membership is checked each time, and `onRefused` ends it for someone who is no longer a
- * Member. Returns how to stop.
+ * Calls `onChange` once at the start, then each time the Votes or the Members of the Group may have
+ * changed. It carries no data: the caller reads the Group again, under the usual rules. Membership
+ * is checked each time. `onRefused` ends it for someone who is no longer a Member, and `onFailed`
+ * when the check itself failed. Returns how to stop.
  */
 export async function followGroup(
   db: Database,
   userId: string,
   groupId: string,
-  { onChange, onRefused }: { onChange: () => void; onRefused: () => void },
+  {
+    onChange,
+    onRefused,
+    onFailed,
+  }: { onChange: () => void; onRefused: () => void; onFailed: () => void },
 ): Promise<() => void> {
   const { group } = await requireMembership(db, userId, groupId);
   let isFollowing = true;
@@ -29,9 +33,11 @@ export async function followGroup(
       await requireMembership(db, userId, group.id);
       if (isFollowing) onChange();
     } catch (error) {
+      const isRefused = error instanceof AccessDenied;
+      if (!isRefused) console.error("Checking a follower failed", error);
+      if (!isFollowing) return;
       // Without an answer from the database, stopping is the safe choice. The caller can come back.
-      if (!(error instanceof AccessDenied)) console.error("Checking a follower failed", error);
-      if (isFollowing) onRefused();
+      (isRefused ? onRefused : onFailed)();
     }
   }
 

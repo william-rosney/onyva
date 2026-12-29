@@ -1,7 +1,8 @@
 /**
  * The access rules. All Group data is read and written through this module, and nothing else
  * imports the Group tables. Each function takes the caller's user id and refuses with
- * `AccessDenied`. Only `openInvitation` also answers someone who is not signed in. Every rule has an integration test for the allowed and the refused case.
+ * `AccessDenied`. Only `openInvitation` and `openTakeoverLink` also answer someone who is not signed
+ * in. Every rule has an integration test for the allowed and the refused case.
  */
 export {
   activityInput,
@@ -31,7 +32,6 @@ export {
 export {
   allowsInvitation,
   createInvitation,
-  INVITATION_DAYS,
   InvitationClosed,
   joinGroup,
   openInvitation,
@@ -39,5 +39,24 @@ export {
   revokeInvitation,
 } from "./invitations";
 export { followGroup } from "./live";
+export {
+  addRepresentedMember,
+  allowedMemberChanges,
+  LastAdmin,
+  MemberGone,
+  removeMember,
+  setRole,
+  type MemberChange,
+} from "./members";
 export { AccessDenied, type Membership } from "./membership";
+export {
+  allowsTakeoverLink,
+  AlreadyMember,
+  createTakeoverLink,
+  openTakeoverLink,
+  readTakeoverLink,
+  revokeTakeoverLink,
+  takeOver,
+  TakeoverClosed,
+} from "./takeover-links";
 export { allowedVoters, castVote, VotingClosed, type VoteAnswer } from "./votes";
