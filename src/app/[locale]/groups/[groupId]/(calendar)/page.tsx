@@ -5,7 +5,7 @@ import { dayOf, monthOf, weekOf } from "@/lib/calendar";
 import { allowsInvitation } from "@/server/access";
 import { proposeHref, readPosition } from "../calendar-href";
 import { DemoBanner } from "../demo-banner";
-import { LinkPending } from "../link-pending";
+import { LinkPending } from "../../../link-pending";
 import { LiveUpdates } from "../live-updates";
 import { loadActivities, loadGroup } from "../load";
 import { placeOnCalendar } from "./calendar-activity";

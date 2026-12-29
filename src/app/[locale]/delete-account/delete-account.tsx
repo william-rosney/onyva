@@ -2,8 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { outlineButtonClass } from "../button";
-import { ChangeOutcome, Confirmation } from "../groups/[groupId]/confirmation";
-import { useChange } from "../groups/[groupId]/use-change";
+import { ChangeOutcome, Confirmation } from "../confirmation";
+import { useChange } from "../use-change";
 import { submitAccountDeletion } from "./actions";
 
 /** Deletes the account after a confirmation, then leads home, signed out. */

@@ -105,15 +105,20 @@ export async function joinGroup(
   await requireAccount(db, userId);
   const parsedName = memberName.parse(name);
   return db.transaction(async (tx) => {
-    // The lock makes a revocation and an arrival at the same moment wait for each other.
-    const [group] = await tx
-      .select({ id: groups.id })
-      .from(invitations)
-      .innerJoin(groups, eq(groups.id, invitations.groupId))
-      .where(behindLink(token))
-      .for("share", { of: invitations });
+    const findGroup = () =>
+      tx
+        .select({ id: groups.id })
+        .from(invitations)
+        .innerJoin(groups, eq(groups.id, invitations.groupId))
+        .where(behindLink(token));
+    const [found] = await findGroup();
+    if (!found) throw new InvitationClosed();
+    // The Group first, like whoever deletes it, or each could wait for the other.
+    await lockMembers(tx, found.id);
+    // Read again, as it may have changed before the lock. This second lock makes a revocation and an
+    // arrival at the same moment wait for each other.
+    const [group] = await findGroup().for("share", { of: invitations });
     if (!group) throw new InvitationClosed();
-    await lockMembers(tx, group.id);
     if (await isMemberOf(tx, userId, group.id)) return { groupId: group.id };
 
     const place = { name: parsedName, role: "member" as const, leftAt: null };

@@ -78,10 +78,7 @@ export async function lockMembers(
 }
 
 /** Who is in the Group now, for a caller already known to belong to it. */
-export async function currentMembers(
-  db: Pick<Database, "select">,
-  group: Pick<Membership["group"], "id" | "expiresAt">,
-) {
+export async function currentMembers(db: Pick<Database, "select">, group: Membership["group"]) {
   const rows = await db
     .select({
       id: members.id,

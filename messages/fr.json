@@ -160,7 +160,7 @@
   "DeleteAccount": {
     "title": "Supprimer mon compte",
     "home": "Retour à l'accueil",
-    "description": "Le compte de {email} est supprimé et vous quittez tous vos groupes. Votre nom et votre adresse sont effacés. Vos activités et vos votes passés restent, sous le nom « Ancien membre ».",
+    "description": "Le compte de {email} est supprimé et vous quittez tous vos groupes. Votre nom et votre adresse sont effacés. Vos activités et vos votes passés restent, sous le nom « Ancien membre ».",
     "blockedTitle": "Une chose à faire d'abord",
     "blocked": "Vous êtes le dernier admin des groupes ci-dessous. Dans chacun, nommez un autre admin ou supprimez le groupe.",
     "delete": "Supprimer mon compte",

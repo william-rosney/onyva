@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { dayOf } from "@/lib/calendar";
 import { allowedChanges, allowedVoters } from "@/server/access";
 import { activityColors, ActivityIllustration } from "../../activity-look";
-import { BackLink } from "../../back-link";
+import { BackLink } from "../../../../back-link";
 import { calendarHref, readPosition } from "../../calendar-href";
 import { CancelledTag } from "../../cancelled-tag";
 import { DemoBanner } from "../../demo-banner";

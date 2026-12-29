@@ -182,6 +182,23 @@ async function whileVoteWaits(
   return { endedFirst, voted: voted!.status, changed: changed!.status };
 }
 
+/** Holds a Group until each change, started in this order, waits for it. Returns how they ended. */
+async function afterHolding(groupId: string, changes: (() => Promise<unknown>)[]) {
+  const started: Promise<PromiseSettledResult<unknown>[]>[] = [];
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select 1 from groups where id = ${groupId} for update`);
+    for (const change of changes) {
+      started.push(Promise.allSettled([change()]));
+      await vi.waitFor(async () => {
+        const waiting = await db.execute(sql`select 1 from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock'`);
+        expect(waiting.length).toBe(started.length);
+      });
+    }
+  });
+  return (await Promise.all(started)).flat();
+}
+
 async function contentsOf(groupId: string) {
   return {
     members: await db.select().from(members).where(eq(members.groupId, groupId)),
@@ -1167,6 +1184,20 @@ describe("deleting a Group", () => {
     expect(await contentsOf(other.groupId)).toEqual(before);
   });
 
+  it("goes through while someone joins, who then finds the Invitation closed", async () => {
+    const group = await createGroup();
+    const { groupId, adminUser } = group;
+    await createInvitation(db, adminUser, groupId);
+    const { token } = (await readInvitation(db, adminUser, groupId))!;
+    const guest = await createUser();
+    const [deleted, joined] = await afterHolding(groupId, [
+      () => deleteGroup(db, adminUser, groupId),
+      () => joinGroup(db, guest, token, "Ada"),
+    ]);
+    expect(deleted!.status).toBe("fulfilled");
+    expect(joined).toMatchObject({ reason: { name: "InvitationClosed" } });
+  });
+
   it("is refused to a Member", async () => {
     const group = await createGroup();
     const before = await contentsOf(group.groupId);
@@ -1252,6 +1283,27 @@ describe("deleting an account", () => {
     );
     const refused = results.filter((result) => result.status === "rejected");
     expect(refused.map(({ reason }) => (reason as Error).name)).toEqual(["LastAdmin"]);
+  });
+
+  it("never leaves behind a Group created at the same moment", async () => {
+    const { groupId, memberUser } = await createGroup();
+    const input = { name: "Climbers", timezone: "Europe/Paris", memberName: "Ada" };
+    // The account waits for its first Group while the second is created.
+    let created!: { id: string };
+    const deletion = await db.transaction(async (tx) => {
+      await tx.execute(sql`select 1 from groups where id = ${groupId} for update`);
+      const deleting = Promise.allSettled([deleteAccount(db, memberUser)]);
+      await vi.waitFor(async () => {
+        const waiting = await db.execute(sql`select 1 from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock'`);
+        expect(waiting.length).toBe(1);
+      });
+      created = await startGroup(db, memberUser, input);
+      return { deleting };
+    });
+    expect((await deletion.deleting)[0]!.status).toBe("rejected");
+    expect((await readGroup(db, memberUser, created.id)).me.role).toBe("admin");
+    await expect(readGroup(db, memberUser, groupId)).resolves.toBeDefined();
   });
 
   it("is refused without an account", async () => {

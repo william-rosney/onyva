@@ -4,7 +4,7 @@ import { getEnv } from "@/config/env";
 import { readInvitation } from "@/server/access";
 import { getDb } from "@/server/db/client";
 import { groupLinkHref } from "../../../group-link";
-import { BackLink } from "../back-link";
+import { BackLink } from "../../../back-link";
 import { getUserId, loadGroup, orNotFound } from "../load";
 import { ManageLink } from "../manage-link";
 import { createLink, revokeLink } from "./actions";

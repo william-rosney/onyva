@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import { outlineButtonClass } from "../../button";
 import { Field } from "../../field";
-import { ChangeOutcome, Confirmation } from "./confirmation";
-import { useChange } from "./use-change";
+import { ChangeOutcome, Confirmation } from "../../confirmation";
+import { useChange } from "../../use-change";
 
 const primary = `${outlineButtonClass} bg-ink text-white`;
 

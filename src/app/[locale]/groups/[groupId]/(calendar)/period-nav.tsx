@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { addDays, addMonths, dayToUtc, weekOf, type Day } from "@/lib/calendar";
 import { calendarHref, type CalendarView } from "../calendar-href";
-import { LinkPending } from "../link-pending";
+import { LinkPending } from "../../../link-pending";
 
 const button =
   "border-ink relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 px-4 font-semibold";

@@ -23,8 +23,8 @@ export class MemberGone extends Error {
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/** Runs what an Admin does to the Members, one change at a time in a Group, then announces it. */
-export async function asAdmin<Result>(
+/** Runs what someone does to the Members, one change at a time in a Group, then announces it. */
+export async function asMember<Result>(
   db: Database,
   userId: string,
   groupId: string,
@@ -33,12 +33,23 @@ export async function asAdmin<Result>(
   return db.transaction(async (tx) => {
     await lockMembers(tx, groupId);
     const membership = await requireMembership(tx, userId, groupId);
-    if (membership.member.role !== "admin") throw new AccessDenied();
     const result = await change(tx, membership);
     await announceChange(tx, membership.group.id);
     return result;
   });
 }
+
+/** The same, for what only an Admin does. */
+export const asAdmin = <Result>(
+  db: Database,
+  userId: string,
+  groupId: string,
+  change: (tx: Transaction, membership: Membership) => Promise<Result>,
+): Promise<Result> =>
+  asMember(db, userId, groupId, async (tx, membership) => {
+    if (membership.member.role !== "admin") throw new AccessDenied();
+    return change(tx, membership);
+  });
 
 /** Finds someone among the Members of the Group, where those of another Group are not. */
 export function requireAmong<Member extends { id: string }>(

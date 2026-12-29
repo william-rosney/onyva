@@ -2,8 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { outlineButtonClass } from "../../../button";
-import { ChangeOutcome, Confirmation } from "../confirmation";
-import { useChange } from "../use-change";
+import { ChangeOutcome, Confirmation } from "../../../confirmation";
+import { useChange } from "../../../use-change";
 import { submitGroupDeletion, submitLeave } from "./actions";
 
 const submits = { leave: submitLeave, delete: submitGroupDeletion };

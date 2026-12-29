@@ -4,7 +4,7 @@ import { dayToUtc, isSameMonth, monthOf, type Day } from "@/lib/calendar";
 import { activityColors } from "../activity-look";
 import { activityHref } from "../calendar-href";
 import { CancelledTag } from "../cancelled-tag";
-import { LinkPending } from "../link-pending";
+import { LinkPending } from "../../../link-pending";
 import type { Group } from "../load";
 import type { CalendarActivity } from "./calendar-activity";
 

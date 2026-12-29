@@ -5,8 +5,8 @@ import { Link } from "@/i18n/navigation";
 import type { ActivityChange } from "@/server/access";
 import { outlineButtonClass } from "../../../../button";
 import { editHref } from "../../calendar-href";
-import { ChangeOutcome, Confirmation } from "../../confirmation";
-import { useChange } from "../../use-change";
+import { ChangeOutcome, Confirmation } from "../../../../confirmation";
+import { useChange } from "../../../../use-change";
 import { setCancelled } from "../actions";
 
 type Outcome = "nowCancelled" | "nowRestored" | "changeClosed" | "changeFailed";

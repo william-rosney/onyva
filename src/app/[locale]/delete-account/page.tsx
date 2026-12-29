@@ -4,7 +4,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { listGroupsWithoutSuccessor } from "@/server/access";
 import { getAccount } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
-import { BackLink } from "../groups/[groupId]/back-link";
+import { BackLink } from "../back-link";
 import { textLinkClass } from "../text-link";
 import { DeleteAccount } from "./delete-account";
 

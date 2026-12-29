@@ -1,9 +1,9 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { groups, members, users, verifications } from "@/server/db/schema";
 import { listGroups } from "./groups";
 import { announceChange } from "./live";
-import { asAdmin, endMembership, isLastAdmin, LastAdmin } from "./members";
+import { asAdmin, asMember, endMembership, isLastAdmin, LastAdmin } from "./members";
 import {
   currentMembers,
   lockMembers,
@@ -22,16 +22,12 @@ export const allowsLeaving = (
  * Makes the caller a Former Member. A Demo Group is deleted instead: its visitor is the only person
  * who can reach it, and can then open another.
  */
-export async function leaveGroup(db: Database, userId: string, groupId: string): Promise<void> {
-  await db.transaction(async (tx) => {
-    await lockMembers(tx, groupId);
-    const { group, member } = await requireMembership(tx, userId, groupId);
+export const leaveGroup = (db: Database, userId: string, groupId: string): Promise<void> =>
+  asMember(db, userId, groupId, async (tx, { group, member }) => {
     if (!allowsLeaving(member, await currentMembers(tx, group))) throw new LastAdmin();
     if (group.expiresAt) await tx.delete(groups).where(eq(groups.id, group.id));
     else await endMembership(tx, group.id, member);
-    await announceChange(tx, group.id);
   });
-}
 
 /** An Admin deletes the Group for everyone, with all it holds. Nothing brings it back. */
 export const deleteGroup = (db: Database, userId: string, groupId: string): Promise<void> =>
@@ -66,17 +62,23 @@ export async function deleteAccount(db: Database, userId: string): Promise<void>
       .from(members)
       .where(eq(members.userId, userId))
       .orderBy(asc(members.groupId));
-    for (const { groupId } of places) await lockMembers(tx, groupId);
-    if ((await listGroupsWithoutSuccessor(tx, userId)).length > 0) throw new LastAdmin();
+    const groupIds = places.map(({ groupId }) => groupId);
+    for (const groupId of groupIds) await lockMembers(tx, groupId);
 
-    for (const { id } of await listGroups(tx, userId)) {
+    // Only the Groups held here. If the person creates or joins another one meanwhile, their place in
+    // it makes the database refuse to delete the account, and nothing is done.
+    const current = (await listGroups(tx, userId)).filter(({ id }) => groupIds.includes(id));
+    for (const { id } of current) {
       const { group, member } = await requireMembership(tx, userId, id);
+      if (!allowsLeaving(member, await currentMembers(tx, group))) throw new LastAdmin();
       await endMembership(tx, group.id, member);
     }
-    await tx.update(members).set({ name: null, userId: null }).where(eq(members.userId, userId));
+    await tx
+      .update(members)
+      .set({ name: null, userId: null })
+      .where(and(eq(members.userId, userId), inArray(members.groupId, groupIds)));
 
-    // Their sessions go with the account. If they join a Group at this very moment, the database
-    // refuses the deletion, and nothing is done.
+    // Their sessions go with the account.
     const [user] = await tx
       .delete(users)
       .where(eq(users.id, userId))
@@ -87,6 +89,6 @@ export async function deleteAccount(db: Database, userId: string): Promise<void>
         .delete(verifications)
         .where(eq(verifications.identifier, `sign-in-otp-${user.email}`));
     }
-    for (const { groupId } of places) await announceChange(tx, groupId);
+    for (const groupId of groupIds) await announceChange(tx, groupId);
   });
 }
