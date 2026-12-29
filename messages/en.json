@@ -118,6 +118,7 @@
     "stepDown": "Stop being an admin",
     "confirmStepDown": "Stop being an admin?",
     "stepDownEffect": "You stay in the group, but no longer manage it. Only another admin can give you the role back.",
+    "stepDownLinksEffect": "Links for people without an account stop working too.",
     "confirmStop": "Yes, stop",
     "stay": "No, stay admin",
     "remove": "Remove from the group",
@@ -131,6 +132,7 @@
     "saving": "Saving…",
     "nowAdmin": "{name} is now an admin.",
     "nowMember": "{name} is no longer an admin.",
+    "demotedEffect": "Links for people without an account no longer work: you can create new ones.",
     "nowRemoved": "{name} is no longer in the group.",
     "lastAdmin": "A group always keeps at least one admin. Make someone else an admin first.",
     "changeFailed": "The change could not be saved. Try again in a moment."

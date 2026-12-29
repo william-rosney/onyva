@@ -66,6 +66,11 @@ export default async function MemberPage({ params }: Props) {
           ...(member.isRepresented || group.expiresAt ? [] : [t("removeInvitationEffect")]),
           ...(member.role === "member" || group.expiresAt ? [] : [t("removeAdminEffect")]),
         ].join(" ")}
+        stepDownEffect={[
+          t("stepDownEffect"),
+          ...(group.expiresAt ? [] : [t("stepDownLinksEffect")]),
+        ].join(" ")}
+        demotedEffect={group.expiresAt ? null : t("demotedEffect")}
       />
       {allowsTakeoverLink(group.me, group, member) && (
         <TakeoverLink group={group} memberId={member.id} name={member.name} />

@@ -30,11 +30,16 @@ export function ManageMember({
   member: { id, name, isMe },
   changes,
   removeEffect,
+  stepDownEffect,
+  demotedEffect,
 }: {
   groupId: string;
   member: { id: string; name: string; isMe: boolean };
   changes: MemberChange[];
   removeEffect: string;
+  stepDownEffect: string;
+  /** What else to say once someone is no longer an Admin. */
+  demotedEffect: string | null;
 }) {
   const t = useTranslations("Members");
   const { outcome, question, isPending, status, run, decline, asks } = useChange<
@@ -52,11 +57,14 @@ export function ManageMember({
   if (changes.length === 0 && !outcome) return null;
   return (
     <div className="mt-6">
-      <ChangeOutcome status={status}>{outcome && t(outcome, { name })}</ChangeOutcome>
+      <ChangeOutcome status={status}>
+        {outcome && t(outcome, { name })}
+        {outcome === "nowMember" && demotedEffect && ` ${demotedEffect}`}
+      </ChangeOutcome>
       {question && changes.includes(question) ? (
         <Confirmation
           question={t(questions[question].title, { name })}
-          effect={question === "remove" ? removeEffect : t("stepDownEffect")}
+          effect={question === "remove" ? removeEffect : stepDownEffect}
           decline={t(questions[question].decline)}
           accept={t(isPending ? "saving" : questions[question].accept)}
           isPending={isPending}

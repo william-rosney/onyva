@@ -1059,6 +1059,24 @@ describe("changing the role of a Member", () => {
     );
   });
 
+  it("closes every Takeover Link of the Group when an Admin loses the role or gives it up", async () => {
+    const group = await createGroup();
+    const offer = async () => {
+      await createTakeoverLink(db, group.adminUser, group.groupId, group.represented);
+      return (await readTakeoverLink(db, group.adminUser, group.groupId, group.represented))!.token;
+    };
+    const beforePromotion = await offer();
+    await setRole(db, group.adminUser, group.groupId, group.member, "admin");
+    await expect(openTakeoverLink(db, null, beforePromotion)).resolves.toBeDefined();
+    await setRole(db, group.adminUser, group.groupId, group.member, "member");
+    await expect(openTakeoverLink(db, null, beforePromotion)).rejects.toThrow(TakeoverClosed);
+
+    const beforeStepDown = await offer();
+    await setRole(db, group.adminUser, group.groupId, group.member, "admin");
+    await setRole(db, group.adminUser, group.groupId, group.admin, "member");
+    await expect(openTakeoverLink(db, null, beforeStepDown)).rejects.toThrow(TakeoverClosed);
+  });
+
   it("is refused to a Member, even for themselves", async () => {
     const group = await createGroup();
     const before = await contentsOf(group.groupId);

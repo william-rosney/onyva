@@ -85,6 +85,10 @@ function requireAllowed(
   throw isLastAdmin(target, groupMembers) ? new LastAdmin() : new AccessDenied();
 }
 
+/** An Admin may have copied any of these links, and could still use or share it without the role. */
+const closeTakeoverLinks = (tx: Transaction, groupId: string) =>
+  tx.delete(takeoverLinks).where(eq(takeoverLinks.groupId, groupId));
+
 /** Adds someone who has no account. An Admin votes for them until they take over their place. */
 export const addRepresentedMember = (db: Database, userId: string, groupId: string, name: string) =>
   asAdmin(db, userId, groupId, async (tx, { group }) => {
@@ -109,14 +113,8 @@ export const removeMember = (db: Database, userId: string, groupId: string, memb
       .update(members)
       .set({ leftAt: sql`now()`, role: "member" })
       .where(eq(members.id, target.id));
-    // An Admin may have copied any of the Takeover Links, and could come back with it.
-    await tx
-      .delete(takeoverLinks)
-      .where(
-        target.role === "admin"
-          ? eq(takeoverLinks.groupId, group.id)
-          : eq(takeoverLinks.memberId, target.id),
-      );
+    if (target.role === "admin") await closeTakeoverLinks(tx, group.id);
+    else await tx.delete(takeoverLinks).where(eq(takeoverLinks.memberId, target.id));
     const upcoming = tx
       .select({ id: activities.id })
       .from(activities)
@@ -140,4 +138,5 @@ export const setRole = (
     if (target.role === role) return;
     requireAllowed(role === "admin" ? "promote" : "demote", member, target, everyone);
     await tx.update(members).set({ role }).where(eq(members.id, target.id));
+    if (role === "member") await closeTakeoverLinks(tx, group.id);
   });

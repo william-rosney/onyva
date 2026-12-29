@@ -118,6 +118,7 @@
     "stepDown": "Ne plus être admin",
     "confirmStepDown": "Ne plus être admin ?",
     "stepDownEffect": "Vous restez dans le groupe, mais vous ne le gérez plus. Seul un autre admin pourra vous rendre ce rôle.",
+    "stepDownLinksEffect": "Les liens pour les personnes sans compte cessent aussi de fonctionner.",
     "confirmStop": "Oui, arrêter",
     "stay": "Non, rester admin",
     "remove": "Retirer du groupe",
@@ -131,6 +132,7 @@
     "saving": "Enregistrement…",
     "nowAdmin": "{name} est maintenant admin.",
     "nowMember": "{name} n'est plus admin.",
+    "demotedEffect": "Les liens pour les personnes sans compte ne fonctionnent plus : vous pouvez en créer d'autres.",
     "nowRemoved": "{name} n'est plus dans le groupe.",
     "lastAdmin": "Un groupe garde toujours au moins un admin. Nommez d'abord un autre admin.",
     "changeFailed": "Le changement n'a pas pu être enregistré. Réessayez dans un instant."

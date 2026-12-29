@@ -265,6 +265,11 @@ test("a removed Member loses their open page at once, and their Activity stays",
 
     await openMembers(page);
     await openMember(page, "Grace");
+    await page.getByRole("button", { name: "Make admin" }).click();
+    await page.getByRole("button", { name: "Remove the admin role" }).click();
+    await expect(page.getByText("Grace is no longer an admin.")).toContainText(
+      "Links for people without an account no longer work",
+    );
     await page.getByRole("button", { name: "Remove from the group" }).click();
     await page.getByRole("button", { name: "Yes, remove them" }).click();
     await expect(page).toHaveURL(/\/members$/);
