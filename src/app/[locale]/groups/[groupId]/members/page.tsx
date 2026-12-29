@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { allowsLeaving } from "@/server/access";
 import { primaryButtonClass } from "../../../button";
 import { BackLink } from "../back-link";
 import { DemoBanner } from "../demo-banner";
 import { LinkPending } from "../link-pending";
 import { LiveUpdates } from "../live-updates";
-import { loadGroup, loadMembers } from "../load";
+import { loadGroup, loadMembers, type Group } from "../load";
 import { MemberFace } from "../member-face";
+import { Departure } from "./departure";
 
 type Props = PageProps<"/[locale]/groups/[groupId]/members">;
 
@@ -73,6 +75,35 @@ export default async function MembersPage({ params }: Props) {
           <LinkPending />
         </Link>
       )}
+      <DepartureSection group={group} canLeave={allowsLeaving(group.me, members)} />
     </main>
+  );
+}
+
+/** How to leave the Group and, for an Admin, delete it. */
+async function DepartureSection({ group, canLeave }: { group: Group; canLeave: boolean }) {
+  const t = await getTranslations("Departure");
+  const isAdmin = group.me.role === "admin";
+  const isDemo = group.expiresAt !== null;
+  return (
+    <section aria-labelledby="departure" className="border-ink mt-10 border-t-2 pt-6">
+      <h2 id="departure" className="font-display text-2xl font-extrabold text-balance">
+        {t("title")}
+      </h2>
+      {!canLeave && <p className="mt-3">{t("lastAdmin")}</p>}
+      <Departure
+        // A question asked to one role must not come back after changing role.
+        key={group.me.role}
+        groupId={group.id}
+        groupName={group.name}
+        offers={[...(canLeave ? ["leave" as const] : []), ...(isAdmin ? ["delete" as const] : [])]}
+        effects={{
+          leave: isDemo
+            ? t("demoEffect")
+            : [t("leaveEffect"), ...(isAdmin ? [t("leaveAdminEffect")] : [])].join(" "),
+          delete: isDemo ? t("demoEffect") : t("deleteEffect"),
+        }}
+      />
+    </section>
   );
 }

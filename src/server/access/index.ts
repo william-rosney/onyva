@@ -21,6 +21,13 @@ export {
   type ActivityInput,
   type Illustration,
 } from "./activities";
+export {
+  allowsLeaving,
+  deleteAccount,
+  deleteGroup,
+  leaveGroup,
+  listGroupsWithoutSuccessor,
+} from "./departures";
 export { deleteExpiredDemos, openDemoGroup, viewAs } from "./demo-groups";
 export {
   createGroup,

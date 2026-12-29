@@ -125,9 +125,11 @@ export const members = pgTable(
     /**
      * Null for a Represented Member and for the fictional Members of a Demo Group. A Former Member
      * keeps theirs, to find the name an account left behind and the place they may come back to.
+     * Deleting the account clears it.
      */
     userId: uuid().references(() => users.id),
-    name: text().notNull(),
+    /** Null only on a Former Member who deleted their account: nothing may tell who they were. */
+    name: text(),
     role: memberRole().notNull().default("member"),
     /** True for a Represented Member, whose Votes an Admin casts. */
     isRepresented: boolean().notNull().default(false),
@@ -144,6 +146,10 @@ export const members = pgTable(
       sql`not (${t.isRepresented} and ${t.userId} is not null)`,
     ),
     check("members_represented_not_admin", sql`not (${t.isRepresented} and ${t.role} = 'admin')`),
+    check(
+      "members_name_kept",
+      sql`${t.name} is not null or (${t.leftAt} is not null and ${t.userId} is null)`,
+    ),
   ],
 );
 

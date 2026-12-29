@@ -8,6 +8,7 @@ import { asAdmin, requireAmong, type Transaction } from "./members";
 import {
   AccessDenied,
   currentMembers,
+  currentName,
   isCurrentMember,
   isMemberOf,
   lockMembers,
@@ -99,7 +100,7 @@ async function findPlace(db: Pick<Database, "select">, token: string) {
       groupId: groups.id,
       groupName: groups.name,
       memberId: members.id,
-      memberName: members.name,
+      memberName: currentName,
     })
     .from(takeoverLinks)
     .innerJoin(members, eq(members.id, takeoverLinks.memberId))

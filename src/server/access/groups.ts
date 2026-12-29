@@ -34,7 +34,7 @@ export async function createGroup(
 }
 
 /** The Groups someone belongs to, by name. A Demo Group is never among them. */
-export async function listGroups(db: Database, userId: string) {
+export async function listGroups(db: Pick<Database, "select">, userId: string) {
   await requireAccount(db, userId);
   return db
     .select({ id: groups.id, name: groups.name, role: members.role })

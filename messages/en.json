@@ -11,7 +11,8 @@
     "myGroups": "My groups",
     "noGroup": "You are not in a group yet. Create one, or open the invitation link you were sent.",
     "admin": "Admin",
-    "createGroup": "Create a group"
+    "createGroup": "Create a group",
+    "deleteAccount": "Delete my account"
   },
   "SignIn": {
     "title": "Sign in",
@@ -137,6 +138,40 @@
     "lastAdmin": "A group always keeps at least one admin. Make someone else an admin first.",
     "changeFailed": "The change could not be saved. Try again in a moment."
   },
+  "Departure": {
+    "title": "Leave",
+    "leave": "Leave the group",
+    "confirmLeave": "Leave {group}?",
+    "leaveEffect": "You lose access at once, and your upcoming votes are deleted. Your activities and past votes stay, with your name. You need an invitation to come back.",
+    "leaveAdminEffect": "Links for people without an account stop working too.",
+    "acceptLeave": "Yes, leave",
+    "stay": "No, stay",
+    "leaving": "Leaving…",
+    "delete": "Delete the group",
+    "confirmDelete": "Delete {group}?",
+    "deleteEffect": "The group disappears for all its members, with every activity and every vote. This cannot be undone.",
+    "demoEffect": "Your demo is deleted at once. You can open a new one from the home page.",
+    "acceptDelete": "Yes, delete it",
+    "keep": "No, keep it",
+    "deleting": "Deleting…",
+    "lastAdmin": "You are the last admin. To leave, make someone else an admin first, or delete the group.",
+    "failed": "The change could not be saved. Try again in a moment."
+  },
+  "DeleteAccount": {
+    "title": "Delete my account",
+    "home": "Back to the home page",
+    "description": "This deletes the account of {email} and takes you out of all your groups. Your name and your email are erased. Your activities and past votes stay, under the name “Former member”.",
+    "blockedTitle": "One thing to do first",
+    "blocked": "You are the last admin of the groups below. In each one, make someone else an admin, or delete the group.",
+    "delete": "Delete my account",
+    "confirmDelete": "Delete your account?",
+    "effect": "Your upcoming votes are deleted too. This cannot be undone.",
+    "accept": "Yes, delete it",
+    "keep": "No, keep it",
+    "deleting": "Deleting…",
+    "lastAdmin": "Your account was not deleted: you are now the last admin of a group.",
+    "failed": "Your account could not be deleted. Try again in a moment."
+  },
   "NewMember": {
     "title": "Add someone without an account",
     "back": "Back to the members",
@@ -254,6 +289,7 @@
     "perPerson": "{price} per person",
     "link": "Link",
     "proposedBy": "Proposed by",
+    "formerMember": "Former member",
     "timezone": "Timezone",
     "whoIsComing": "Who is coming",
     "answers": {

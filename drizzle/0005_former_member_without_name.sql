@@ -1,0 +1,2 @@
+ALTER TABLE "members" ALTER COLUMN "name" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "members" ADD CONSTRAINT "members_name_kept" CHECK ("members"."name" is not null or ("members"."left_at" is not null and "members"."user_id" is null));

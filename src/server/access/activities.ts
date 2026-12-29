@@ -22,7 +22,7 @@ const activityColumns = {
 
 /**
  * Each Vote with the name of who cast it, who may be a Former Member: only their upcoming Votes go
- * when they leave.
+ * when they leave. Theirs, like an author's, is null once they deleted their account.
  */
 const voteColumns = { memberId: votes.memberId, name: members.name, answer: votes.answer };
 const byVoter = [asc(members.name), asc(members.id)];

@@ -7,7 +7,9 @@ import {
   AccessDenied,
   addRepresentedMember,
   createTakeoverLink,
+  deleteGroup,
   LastAdmin,
+  leaveGroup,
   MemberGone,
   removeMember,
   revokeTakeoverLink,
@@ -32,21 +34,41 @@ export async function submitRepresentedMember(
 }
 
 /**
- * Applies a change to a Member, then shows the page again. "outdated" means that nothing was done,
- * because the Member or the caller's role had changed first: the page shows what is left, or leads
- * away.
+ * How a change ended. "outdated" means that nothing was done, because the Member or the caller's
+ * role had changed first.
  */
-async function apply(change: Promise<unknown>): Promise<"done" | "lastAdmin" | "outdated"> {
-  let result: Awaited<ReturnType<typeof apply>> = "done";
+async function resultOf(change: Promise<unknown>): Promise<"done" | "lastAdmin" | "outdated"> {
   try {
     await change;
+    return "done";
   } catch (error) {
-    if (error instanceof LastAdmin) result = "lastAdmin";
-    else if (error instanceof AccessDenied || error instanceof MemberGone) result = "outdated";
-    else throw error;
+    if (error instanceof LastAdmin) return "lastAdmin";
+    if (error instanceof AccessDenied || error instanceof MemberGone) return "outdated";
+    throw error;
   }
+}
+
+/** Applies a change, then shows the page again, with what is left, or which leads away. */
+async function apply(change: Promise<unknown>) {
+  const result = await resultOf(change);
   refresh();
   return result;
+}
+
+/** Applies what puts the Group out of the caller's reach, then leads home. */
+async function applyThenGoHome(change: Promise<unknown>, locale: string) {
+  const result = await resultOf(change);
+  if (result === "done") redirect({ href: "/", locale: toLocale(locale) }, "replace");
+  refresh();
+  return result;
+}
+
+export async function submitLeave(groupId: string, locale: string) {
+  return applyThenGoHome(leaveGroup(getDb(), await getUserId(), groupId), locale);
+}
+
+export async function submitGroupDeletion(groupId: string, locale: string) {
+  return applyThenGoHome(deleteGroup(getDb(), await getUserId(), groupId), locale);
 }
 
 export async function changeMember(groupId: string, memberId: string, change: MemberChange) {

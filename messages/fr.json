@@ -11,7 +11,8 @@
     "myGroups": "Mes groupes",
     "noGroup": "Vous n'êtes dans aucun groupe pour l'instant. Créez-en un, ou ouvrez le lien d'invitation que vous avez reçu.",
     "admin": "Admin",
-    "createGroup": "Créer un groupe"
+    "createGroup": "Créer un groupe",
+    "deleteAccount": "Supprimer mon compte"
   },
   "SignIn": {
     "title": "Se connecter",
@@ -137,6 +138,40 @@
     "lastAdmin": "Un groupe garde toujours au moins un admin. Nommez d'abord un autre admin.",
     "changeFailed": "Le changement n'a pas pu être enregistré. Réessayez dans un instant."
   },
+  "Departure": {
+    "title": "Partir",
+    "leave": "Quitter le groupe",
+    "confirmLeave": "Quitter {group} ?",
+    "leaveEffect": "Vous perdez aussitôt l'accès, et vos votes à venir sont supprimés. Vos activités et vos votes passés restent, avec votre nom. Il vous faudra une invitation pour revenir.",
+    "leaveAdminEffect": "Les liens pour les personnes sans compte cessent aussi de fonctionner.",
+    "acceptLeave": "Oui, quitter",
+    "stay": "Non, rester",
+    "leaving": "Départ…",
+    "delete": "Supprimer le groupe",
+    "confirmDelete": "Supprimer {group} ?",
+    "deleteEffect": "Le groupe disparaît pour tous ses membres, avec toutes les activités et tous les votes. C'est irréversible.",
+    "demoEffect": "Votre démo est aussitôt supprimée. Vous pourrez en ouvrir une autre depuis la page d'accueil.",
+    "acceptDelete": "Oui, le supprimer",
+    "keep": "Non, le garder",
+    "deleting": "Suppression…",
+    "lastAdmin": "Vous êtes le dernier admin. Pour partir, nommez d'abord un autre admin, ou supprimez le groupe.",
+    "failed": "Le changement n'a pas pu être enregistré. Réessayez dans un instant."
+  },
+  "DeleteAccount": {
+    "title": "Supprimer mon compte",
+    "home": "Retour à l'accueil",
+    "description": "Le compte de {email} est supprimé et vous quittez tous vos groupes. Votre nom et votre adresse sont effacés. Vos activités et vos votes passés restent, sous le nom « Ancien membre ».",
+    "blockedTitle": "Une chose à faire d'abord",
+    "blocked": "Vous êtes le dernier admin des groupes ci-dessous. Dans chacun, nommez un autre admin ou supprimez le groupe.",
+    "delete": "Supprimer mon compte",
+    "confirmDelete": "Supprimer votre compte ?",
+    "effect": "Vos votes à venir sont aussi supprimés. C'est irréversible.",
+    "accept": "Oui, le supprimer",
+    "keep": "Non, le garder",
+    "deleting": "Suppression…",
+    "lastAdmin": "Votre compte n'a pas été supprimé : vous êtes maintenant le dernier admin d'un groupe.",
+    "failed": "Votre compte n'a pas pu être supprimé. Réessayez dans un instant."
+  },
   "NewMember": {
     "title": "Ajouter une personne sans compte",
     "back": "Retour aux membres",
@@ -254,6 +289,7 @@
     "perPerson": "{price} par personne",
     "link": "Lien",
     "proposedBy": "Proposée par",
+    "formerMember": "Ancien membre",
     "timezone": "Fuseau horaire",
     "whoIsComing": "Qui vient",
     "answers": {
