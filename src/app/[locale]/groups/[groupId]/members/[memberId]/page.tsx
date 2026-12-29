@@ -5,7 +5,7 @@ import { redirect } from "@/i18n/navigation";
 import { allowedMemberChanges, allowsTakeoverLink, readTakeoverLink } from "@/server/access";
 import { getDb } from "@/server/db/client";
 import { groupLinkHref } from "../../../../group-link";
-import { BackLink } from "../../back-link";
+import { BackLink } from "../../../../back-link";
 import { LiveUpdates } from "../../live-updates";
 import { getUserId, loadGroup, loadMembers, orNotFound, type Group } from "../../load";
 import { ManageLink } from "../../manage-link";

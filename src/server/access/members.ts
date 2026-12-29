@@ -23,8 +23,8 @@ export class MemberGone extends Error {
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/** Runs what an Admin does to the Members, one change at a time in a Group, then announces it. */
-export async function asAdmin<Result>(
+/** Runs what someone does to the Members, one change at a time in a Group, then announces it. */
+export async function asMember<Result>(
   db: Database,
   userId: string,
   groupId: string,
@@ -33,12 +33,23 @@ export async function asAdmin<Result>(
   return db.transaction(async (tx) => {
     await lockMembers(tx, groupId);
     const membership = await requireMembership(tx, userId, groupId);
-    if (membership.member.role !== "admin") throw new AccessDenied();
     const result = await change(tx, membership);
     await announceChange(tx, membership.group.id);
     return result;
   });
 }
+
+/** The same, for what only an Admin does. */
+export const asAdmin = <Result>(
+  db: Database,
+  userId: string,
+  groupId: string,
+  change: (tx: Transaction, membership: Membership) => Promise<Result>,
+): Promise<Result> =>
+  asMember(db, userId, groupId, async (tx, membership) => {
+    if (membership.member.role !== "admin") throw new AccessDenied();
+    return change(tx, membership);
+  });
 
 /** Finds someone among the Members of the Group, where those of another Group are not. */
 export function requireAmong<Member extends { id: string }>(
@@ -54,7 +65,7 @@ export type MemberChange = "promote" | "demote" | "remove";
 
 type ListedMember = Membership["member"] & { canBeAdmin: boolean };
 
-const isLastAdmin = (target: ListedMember, groupMembers: ListedMember[]) =>
+export const isLastAdmin = (target: Membership["member"], groupMembers: ListedMember[]) =>
   target.role === "admin" &&
   !groupMembers.some(
     ({ id, role, canBeAdmin }) => id !== target.id && role === "admin" && canBeAdmin,
@@ -70,7 +81,7 @@ export function allowedMemberChanges(
   const changes: MemberChange[] = [];
   if (target.role === "member" && target.canBeAdmin) changes.push("promote");
   if (target.role === "admin" && !isLastAdmin(target, groupMembers)) changes.push("demote");
-  // Leaving is another operation, which the person asks for themselves.
+  // Leaving is another operation, `leaveGroup`, which the person asks for themselves.
   if (target.id !== me.id) changes.push("remove");
   return changes;
 }
@@ -103,25 +114,33 @@ export const addRepresentedMember = (db: Database, userId: string, groupId: stri
  * Makes someone a Former Member. Their upcoming Votes go. Their Activities and their past Votes
  * stay, with their name.
  */
+export async function endMembership(
+  tx: Transaction,
+  groupId: string,
+  target: Membership["member"],
+): Promise<void> {
+  await tx
+    .update(members)
+    .set({ leftAt: sql`now()`, role: "member" })
+    .where(eq(members.id, target.id));
+  if (target.role === "admin") await closeTakeoverLinks(tx, groupId);
+  else await tx.delete(takeoverLinks).where(eq(takeoverLinks.memberId, target.id));
+  const upcoming = tx
+    .select({ id: activities.id })
+    .from(activities)
+    .where(and(eq(activities.groupId, groupId), gt(activities.startsAt, sql`now()`)));
+  await tx
+    .delete(votes)
+    .where(and(eq(votes.memberId, target.id), inArray(votes.activityId, upcoming)));
+}
+
+/** An Admin takes someone else out of the Group. */
 export const removeMember = (db: Database, userId: string, groupId: string, memberId: string) =>
   asAdmin(db, userId, groupId, async (tx, { group, member }) => {
     const everyone = await currentMembers(tx, group);
     const target = requireAmong(everyone, memberId);
     requireAllowed("remove", member, target, everyone);
-
-    await tx
-      .update(members)
-      .set({ leftAt: sql`now()`, role: "member" })
-      .where(eq(members.id, target.id));
-    if (target.role === "admin") await closeTakeoverLinks(tx, group.id);
-    else await tx.delete(takeoverLinks).where(eq(takeoverLinks.memberId, target.id));
-    const upcoming = tx
-      .select({ id: activities.id })
-      .from(activities)
-      .where(and(eq(activities.groupId, group.id), gt(activities.startsAt, sql`now()`)));
-    await tx
-      .delete(votes)
-      .where(and(eq(votes.memberId, target.id), inArray(votes.activityId, upcoming)));
+    await endMembership(tx, group.id, target);
   });
 
 /** Makes a Member an Admin, or the reverse. An Admin may also give up their own role. */

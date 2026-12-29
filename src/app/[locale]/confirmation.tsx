@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type RefObject } from "react";
-import { outlineButtonClass } from "../../button";
+import { outlineButtonClass } from "./button";
 
 /** Says how a change ended. It takes the focus, as the button pressed is often gone. */
 export function ChangeOutcome({

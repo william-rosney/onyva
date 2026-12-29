@@ -3,6 +3,7 @@ import { eq, like } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
 import { createDb } from "@/server/db/client";
 import { accounts, sessions, users, verifications } from "@/server/db/schema";
+import { deleteAccount } from "@/server/access";
 import { createAuth } from "./auth";
 import type { CodeEmail } from "./code-email";
 
@@ -172,6 +173,16 @@ describe("sign-in with a code", () => {
     const code = await receiveCode(email);
     expect((await submitCode(email, code)).status).toBe(200);
     expect((await submitCode(email, code)).status).toBe(400);
+  });
+
+  it("keeps nothing of the email once the account is deleted, not even an unused code", async () => {
+    const email = newEmail();
+    const { cookie, userId } = await signIn(email);
+    await receiveCode(email);
+    await deleteAccount(db, userId);
+    expect(await readSession(cookie)).toBeNull();
+    expect(await db.$count(users, eq(users.email, email))).toBe(0);
+    expect(await db.$count(verifications, like(verifications.identifier, `%${email}%`))).toBe(0);
   });
 
   it("refuses a code after five minutes", async () => {

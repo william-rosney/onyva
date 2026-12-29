@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import type { MemberChange } from "@/server/access";
 import { outlineButtonClass } from "../../../../button";
-import { ChangeOutcome, Confirmation } from "../../confirmation";
-import { useChange } from "../../use-change";
+import { ChangeOutcome, Confirmation } from "../../../../confirmation";
+import { useChange } from "../../../../use-change";
 import { changeMember } from "../actions";
 
 type Outcome = "nowAdmin" | "nowMember" | "nowRemoved" | "lastAdmin" | "changeFailed";

@@ -4,8 +4,8 @@ import type { Database } from "@/server/db/client";
 import { activities, groups, members, users, votes } from "@/server/db/schema";
 import { demoContent } from "@/server/demo/content";
 import { localTimeOnDay } from "@/lib/zoned-time";
-import { announceChange } from "./live";
-import { AccessDenied, lockMembers, requireMembership, type Membership } from "./membership";
+import { asMember } from "./members";
+import { AccessDenied, type Membership } from "./membership";
 
 export type DemoVisitor = { userId: string; sessionExpiresAt: Date };
 
@@ -104,16 +104,13 @@ export async function viewAs(
   groupId: string,
   role: Membership["member"]["role"],
 ): Promise<void> {
-  await db.transaction(async (tx) => {
-    await lockMembers(tx, groupId);
-    const { group, member } = await requireMembership(tx, userId, groupId);
+  await asMember(db, userId, groupId, async (tx, { group, member }) => {
     const [demo] = await tx
       .select({ id: groups.id })
       .from(groups)
       .where(and(eq(groups.id, group.id), eq(groups.demoVisitorId, userId)));
     if (!demo) throw new AccessDenied();
     await tx.update(members).set({ role }).where(eq(members.id, member.id));
-    await announceChange(tx, group.id);
   });
 }
 

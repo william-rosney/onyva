@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { dayOf } from "@/lib/calendar";
 import { allowedChanges, allowedVoters } from "@/server/access";
 import { activityColors, ActivityIllustration } from "../../activity-look";
-import { BackLink } from "../../back-link";
+import { BackLink } from "../../../../back-link";
 import { calendarHref, readPosition } from "../../calendar-href";
 import { CancelledTag } from "../../cancelled-tag";
 import { DemoBanner } from "../../demo-banner";
@@ -136,7 +136,7 @@ function ActivityDetails({
                   </a>
                 </Fact>
               )}
-              <Fact label={t("proposedBy")}>{activity.proposedBy.name}</Fact>
+              <Fact label={t("proposedBy")}>{activity.proposedBy.name ?? t("formerMember")}</Fact>
               <Fact label={t("timezone")}>{group.timezone.replaceAll("_", " ")}</Fact>
             </dl>
           </div>
@@ -210,7 +210,7 @@ function Answers({
                   {group.map(({ id, name }) => (
                     <li key={id} className="w-18 text-center text-sm font-semibold wrap-anywhere">
                       <MemberFace memberId={id} className="mx-auto mb-1 size-14" />
-                      {name}
+                      {name ?? t("formerMember")}
                     </li>
                   ))}
                 </ul>

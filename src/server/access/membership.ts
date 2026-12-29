@@ -19,6 +19,9 @@ export type Membership = {
 /** Leaves out Former Members, whose rows stay for their Activities. */
 export const isCurrentMember = isNull(members.leftAt);
 
+/** The name of someone still in the Group. The database only lets a Former Member have none. */
+export const currentName = sql<string>`${members.name}`;
+
 export const isMemberOf = async (
   db: Pick<Database, "$count">,
   userId: string,
@@ -80,7 +83,7 @@ export async function currentMembers(db: Pick<Database, "select">, group: Member
     .select({
       id: members.id,
       userId: members.userId,
-      name: members.name,
+      name: currentName,
       role: members.role,
       isRepresented: members.isRepresented,
     })

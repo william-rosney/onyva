@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { MemberNameForm } from "../../../../member-name-form";
-import { BackLink } from "../../back-link";
+import { BackLink } from "../../../../back-link";
 import { loadGroup } from "../../load";
 import { submitRepresentedMember } from "../actions";
 

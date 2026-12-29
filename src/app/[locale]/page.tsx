@@ -31,6 +31,11 @@ export default async function HomePage() {
             <MyGroups userId={account.id} />
             <p className="mt-10 break-words">{t("signedInAs", { email: account.email })}</p>
             <SignOutButton />
+            <div className="mt-2">
+              <Link href="/delete-account" className={textLinkClass}>
+                {t("deleteAccount")}
+              </Link>
+            </div>
           </div>
         ) : (
           <>
