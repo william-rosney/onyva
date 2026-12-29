@@ -3,11 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { primaryButtonClass } from "../../../button";
 import { BackLink } from "../back-link";
+import { DemoBanner } from "../demo-banner";
 import { LinkPending } from "../link-pending";
 import { LiveUpdates } from "../live-updates";
 import { loadGroup, loadMembers } from "../load";
 import { MemberFace } from "../member-face";
-import { ViewAs } from "../view-as";
 
 type Props = PageProps<"/[locale]/groups/[groupId]/members">;
 
@@ -31,11 +31,7 @@ export default async function MembersPage({ params }: Props) {
     <main className="mx-auto max-w-lg p-6 md:py-12">
       <LiveUpdates groupId={groupId} />
       <BackLink href={`/groups/${groupId}`}>{t("back")}</BackLink>
-      {group.expiresAt && (
-        <div className="bg-sun mt-2 rounded-lg p-3 text-sm">
-          <ViewAs groupId={groupId} role={group.me.role} />
-        </div>
-      )}
+      <DemoBanner group={group} />
       <h1 className="font-display mt-6 text-3xl font-extrabold">{t("title")}</h1>
       <p className="mt-2 wrap-anywhere">{group.name}</p>
       <ul aria-label={t("title")} className="mt-6 grid gap-3">

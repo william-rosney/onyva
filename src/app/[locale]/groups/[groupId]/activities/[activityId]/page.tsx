@@ -7,11 +7,11 @@ import { activityColors, ActivityIllustration } from "../../activity-look";
 import { BackLink } from "../../back-link";
 import { calendarHref, readPosition } from "../../calendar-href";
 import { CancelledTag } from "../../cancelled-tag";
+import { DemoBanner } from "../../demo-banner";
 import { LiveUpdates } from "../../live-updates";
 import { loadActivity, loadGroup, loadMembers, type Activity, type Group } from "../../load";
 import { MemberFace } from "../../member-face";
 import { useDuration } from "../../use-duration";
-import { ViewAs } from "../../view-as";
 import { ManageActivity } from "./manage-activity";
 import { VoteForm } from "./vote-form";
 
@@ -61,11 +61,7 @@ function ActivityDetails({
     <main className="mx-auto max-w-6xl p-5 pb-12 lg:p-8">
       <LiveUpdates groupId={group.id} />
       <BackLink href={backHref}>{t("back")}</BackLink>
-      {group.expiresAt && (
-        <div className="bg-sun mt-2 rounded-lg p-3 text-sm">
-          <ViewAs groupId={group.id} role={group.me.role} />
-        </div>
-      )}
+      <DemoBanner group={group} />
       <ManageActivity
         // A question or an outcome shown to one role must not come back after changing role.
         key={group.me.role}

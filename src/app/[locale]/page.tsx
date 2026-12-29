@@ -5,9 +5,11 @@ import { Link } from "@/i18n/navigation";
 import { listGroups } from "@/server/access";
 import { getAccount } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
+import { Brand } from "./brand";
 import { primaryButtonClass } from "./button";
 import { SignOutButton } from "./sign-out-button";
 import { TryDemoButton } from "./try-demo-button";
+import { textLinkClass } from "./text-link";
 
 export default async function HomePage() {
   const locale = await getLocale();
@@ -18,7 +20,7 @@ export default async function HomePage() {
 
   return (
     <main className="bg-sun flex min-h-dvh flex-col justify-between gap-10 p-6 md:p-12">
-      <p className="font-display text-xl font-extrabold">Onyva</p>
+      <Brand />
       <div className="max-w-3xl">
         <h1 className="font-display text-4xl leading-tight font-extrabold text-balance md:text-6xl">
           {t("title")}
@@ -33,10 +35,7 @@ export default async function HomePage() {
         ) : (
           <>
             <TryDemoButton siteKey={getEnv().TURNSTILE_SITE_KEY} />
-            <Link
-              href="/sign-in"
-              className="mt-4 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-            >
+            <Link href="/sign-in" className={`${textLinkClass} mt-4 font-semibold`}>
               {t("signIn")}
             </Link>
           </>
@@ -47,7 +46,7 @@ export default async function HomePage() {
         locale={otherLocale}
         hrefLang={otherLocale}
         lang={otherLocale}
-        className="inline-flex min-h-11 items-center self-start underline underline-offset-4"
+        className={`${textLinkClass} self-start`}
       >
         {t("otherLocale")}
       </Link>

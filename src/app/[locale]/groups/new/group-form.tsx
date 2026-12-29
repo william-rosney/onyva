@@ -12,6 +12,7 @@ import type {
   GroupFormState,
   GroupFormValues,
 } from "./group-form-data";
+import { textLinkClass } from "../../text-link";
 
 const never = () => () => {};
 const browserTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
@@ -78,7 +79,7 @@ export function GroupForm({
           <button type="submit" disabled={isPending} className={primaryButtonClass}>
             {t(isPending ? "saving" : "create")}
           </button>
-          <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
+          <Link href="/" className={textLinkClass}>
             {t("leave")}
           </Link>
         </div>

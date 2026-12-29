@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { primaryButtonClass } from "./button";
+import { textLinkClass } from "./text-link";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useTranslations("Error");
@@ -27,7 +28,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         >
           {isPending ? t("retrying") : t("retry")}
         </button>
-        <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
+        <Link href="/" className={textLinkClass}>
           {t("home")}
         </Link>
       </div>

@@ -5,10 +5,12 @@ import { Link } from "@/i18n/navigation";
 import { openTakeoverLink, TakeoverClosed } from "@/server/access";
 import { getAccount } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
+import { Brand } from "../../brand";
 import { primaryButtonClass } from "../../button";
 import { signInHref } from "../../group-link";
 import { submitTakeover } from "./actions";
 import { TakeoverForm } from "./takeover-form";
+import { textLinkClass } from "../../text-link";
 
 type Props = PageProps<"/[locale]/takeovers/[token]">;
 
@@ -17,9 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("pageTitle")} · Onyva`, robots: { index: false } };
 }
 
-const linkClass = "mt-4 inline-flex min-h-11 items-center underline underline-offset-4";
-
-/** What a takeover link opens. Nobody takes a place just by opening it. */
+/** What a Takeover Link opens. Nobody takes a place just by opening it. */
 export default async function TakeoverPage({ params }: Props) {
   const { token } = await params;
   const [locale, t, account] = await Promise.all([
@@ -37,7 +37,7 @@ export default async function TakeoverPage({ params }: Props) {
     return (
       <Screen title={t("closedTitle")}>
         <p>{t("closed")}</p>
-        <Link href="/" className={linkClass}>
+        <Link href="/" className={`${textLinkClass} mt-4`}>
           {t("home")}
         </Link>
       </Screen>
@@ -49,7 +49,7 @@ export default async function TakeoverPage({ params }: Props) {
     return (
       <Screen title={t("memberTitle", { group })}>
         <p className="wrap-anywhere">{t("alreadyMember", { name })}</p>
-        <Link href={`/groups/${groupId}`} className={linkClass}>
+        <Link href={`/groups/${groupId}`} className={`${textLinkClass} mt-4`}>
           {t("openGroup")}
         </Link>
       </Screen>
@@ -81,7 +81,7 @@ export default async function TakeoverPage({ params }: Props) {
 
 const Screen = ({ title, children }: { title: string; children: ReactNode }) => (
   <main className="mx-auto max-w-lg p-6 md:py-12">
-    <p className="font-display text-xl font-extrabold">Onyva</p>
+    <Brand />
     <h1 className="font-display mt-6 mb-4 text-3xl font-extrabold text-balance wrap-anywhere">
       {title}
     </h1>
