@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getCaptchaToken } from "@/lib/turnstile";
 import { primaryButtonClass } from "../button";
 import { Field } from "../field";
-import { afterSignIn } from "../invitations/invitation-href";
+import { afterSignIn, type GroupLink } from "../group-link";
 import {
   requestCode,
   SignInFailure,
@@ -26,15 +26,15 @@ export function SignInForm({
   codeMinutes,
   hasGoogle,
   googleFailed,
-  invitation,
+  groupLink,
 }: {
   siteKey: string;
   /** How long a code is valid. */
   codeMinutes: number;
   hasGoogle: boolean;
   googleFailed: boolean;
-  /** The token of the Invitation the person came with, to go back to it once signed in. */
-  invitation: string | null;
+  /** The link the person came with, to go back to it once signed in. */
+  groupLink: GroupLink | null;
 }) {
   const t = useTranslations("SignIn");
   const locale = useLocale();
@@ -88,7 +88,7 @@ export function SignInForm({
       if (!/^\d{6}$/.test(code)) throw new SignInFailure("codeFormat");
       await submitCode(sentTo, code);
       // A full load, so that no page prepared for a signed-out visitor is shown again.
-      window.location.replace(`/${locale}${afterSignIn(invitation)}`);
+      window.location.replace(`/${locale}${afterSignIn(groupLink)}`);
     }, "failed");
   }
 
@@ -105,7 +105,7 @@ export function SignInForm({
             disabled={isPending}
             onClick={() =>
               run(
-                async () => window.location.assign(await startGoogle(locale, invitation)),
+                async () => window.location.assign(await startGoogle(locale, groupLink)),
                 "google",
               )
             }

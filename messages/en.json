@@ -102,6 +102,90 @@
       "nameTooLong": "Use 60 characters at most."
     }
   },
+  "Members": {
+    "title": "Members",
+    "back": "Back to the calendar",
+    "backToMembers": "Back to the members",
+    "you": "you",
+    "admin": "Admin",
+    "noAccount": "No account",
+    "add": "Add someone without an account",
+    "isAdmin": "Admin. Manages the group and every activity.",
+    "isMember": "Member. Proposes activities and votes for themselves.",
+    "isRepresented": "No account. The admins vote for them.",
+    "promote": "Make admin",
+    "demote": "Remove the admin role",
+    "stepDown": "Stop being an admin",
+    "confirmStepDown": "Stop being an admin?",
+    "stepDownEffect": "You stay in the group, but no longer manage it. Only another admin can give you the role back.",
+    "confirmStop": "Yes, stop",
+    "stay": "No, stay admin",
+    "remove": "Remove from the group",
+    "confirmRemove": "Remove {name}?",
+    "removeEffect": "They lose access at once, and their upcoming votes are deleted. The activities they proposed stay on the calendar.",
+    "removeEffectWithInvitation": "They lose access at once, and their upcoming votes are deleted. The activities they proposed stay on the calendar. An invitation link that is still active would let them come back.",
+    "removeRepresentedEffect": "Their upcoming votes are deleted, and nobody can vote for them any more.",
+    "confirm": "Yes, remove them",
+    "keep": "No, keep them",
+    "saving": "Saving…",
+    "nowAdmin": "{name} is now an admin.",
+    "nowMember": "{name} is no longer an admin.",
+    "nowRemoved": "{name} is no longer in the group.",
+    "lastAdmin": "A group always keeps at least one admin. Make someone else an admin first.",
+    "changeFailed": "The change could not be saved. Try again in a moment."
+  },
+  "NewMember": {
+    "title": "Add someone without an account",
+    "back": "Back to the members",
+    "description": "For someone who does not use the application. The admins vote for them. If they sign up one day, they can take over their place and its votes.",
+    "name": "Name",
+    "nameHint": "This is how the members will see them in this group.",
+    "join": "Add to the group",
+    "joining": "Adding…",
+    "failed": "They could not be added. Try again in a moment.",
+    "errors": {
+      "nameRequired": "Enter their name.",
+      "nameTooLong": "Use 60 characters at most."
+    }
+  },
+  "TakeoverLink": {
+    "title": "Give {name} their place",
+    "description": "If {name} wants to use the application, send them a link. The first person who uses it gets this place and its votes, and the admins can no longer vote for them.",
+    "none": "There is no active link.",
+    "create": "Create a link",
+    "creating": "Creating…",
+    "link": "Link for {name}",
+    "expires": "It works once, until {date}.",
+    "copy": "Copy the link",
+    "copied": "The link is copied.",
+    "copyFailed": "The link could not be copied. It is selected: copy it by hand.",
+    "revoke": "Revoke the link",
+    "confirmRevoke": "Revoke this link?",
+    "revokeEffect": "It stops working at once. You can create another one.",
+    "confirm": "Yes, revoke it",
+    "keep": "No, keep it",
+    "revoking": "Revoking…",
+    "nowCreated": "The link is ready.",
+    "nowRevoked": "The link is revoked.",
+    "failed": "The change could not be saved. Try again in a moment."
+  },
+  "Takeover": {
+    "pageTitle": "Take over a place",
+    "title": "Join {group} as {name}",
+    "description": "This link is for {name}. If that is you, this place in the group is yours, with the votes the admins cast for you. From then on, the admins can no longer vote for you.",
+    "signInFirst": "Sign in to join. You then come back here.",
+    "signIn": "Sign in to join",
+    "signedInAs": "You are signed in as {email}.",
+    "join": "I am {name}, join the group",
+    "joining": "Joining…",
+    "failed": "You could not join the group. Try again in a moment.",
+    "memberTitle": "You are already in {group}",
+    "alreadyMember": "This link is for {name}, and you already have your own place in the group. It still works: send it to the right person.",
+    "openGroup": "Open the calendar",
+    "closedTitle": "This link no longer works",
+    "closed": "It has already been used, has expired or was replaced. Ask an admin of the group for a new one.",
+    "home": "Back to the home page"
+  },
   "CodeEmail": {
     "subject": "{code} is your Onyva code",
     "code": "Your code to sign in to Onyva: {code}",
@@ -120,7 +204,7 @@
       "member": "Member"
     },
     "rights": {
-      "admin": "An admin manages every activity, and votes for members who have no account.",
+      "admin": "An admin manages every activity and the members, and votes for those who have no account.",
       "member": "A member manages only the activities they proposed, and votes only for themselves."
     },
     "viewAsFailed": "The point of view could not be changed. Try again in a moment."
@@ -152,6 +236,7 @@
     "loading": "Opening the calendar…",
     "propose": "Propose an activity",
     "switchGroup": "Change group",
+    "members": "Members",
     "invite": "Invite people"
   },
   "Activity": {

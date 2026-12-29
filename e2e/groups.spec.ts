@@ -1,34 +1,18 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessible";
-import { arriveAsVisitor, groupIdOf, openDemo } from "./open-demo";
-import { askForCode, readCode, signIn, test } from "./sign-in";
+import { arriveAsVisitor, openDemo } from "./open-demo";
+import { createGroup, deletePerson, newPerson, signInHere } from "./people";
+import { signIn, test } from "./sign-in";
 
 test.use({ timezoneId: "America/New_York" });
 // People really sign in here, with the captcha and an email, and some tests open a second browser.
 test.describe.configure({ timeout: 60_000 });
-
-async function createGroup(page: Page, name: string) {
-  await page.goto("/en/groups/new");
-  await page.getByLabel("Name of the group").fill(name);
-  await page.getByLabel("Your name").fill("Ada");
-  await page.getByRole("button", { name: "Create the group" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  return groupIdOf(page.url());
-}
 
 async function createLink(page: Page) {
   await page.getByRole("link", { name: "Invite people" }).click();
   await page.getByRole("button", { name: "Create a link" }).click();
   await expect(page.getByText("The link is ready.")).toBeFocused();
   return page.getByLabel("Invitation link").inputValue();
-}
-
-/** Someone else, on their own device. */
-async function newPerson(browser: Browser, baseURL?: string) {
-  const context = await browser.newContext({ baseURL, locale: "en-GB" });
-  const page = await context.newPage();
-  await arriveAsVisitor(page);
-  return page;
 }
 
 test("a person creates their first Group, in the timezone they choose", async ({ page, email }) => {
@@ -86,9 +70,7 @@ test("someone opens the link, signs in and lands in the Group", async ({
     await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Join Cousins");
     await expectAccessible(guest);
     await guest.getByRole("link", { name: "Sign in to join" }).click();
-    await askForCode(guest, guestEmail);
-    await guest.getByLabel("Six-digit code").fill(await readCode(guestEmail));
-    await guest.getByRole("button", { name: "Sign in", exact: true }).click();
+    await signInHere(guest, guestEmail);
 
     await guest.getByRole("button", { name: "Join the group" }).click();
     await expect(guest.getByText("Enter your name.")).toBeVisible();
@@ -105,9 +87,7 @@ test("someone opens the link, signs in and lands in the Group", async ({
     await expect(guest).toHaveURL(new RegExp(`/en/groups/${groupId}$`));
   } finally {
     await guest.context().close();
-    await sql`delete from members where user_id in (
-      select id from users where email = ${guestEmail})`;
-    await sql`delete from users where email = ${guestEmail}`;
+    await deletePerson(sql, guestEmail);
   }
 });
 
@@ -169,22 +149,26 @@ test("a demo offers no Invitation, and its visitor cannot create a Group", async
   await expect(page).toHaveURL(/\/en\/sign-in$/);
 });
 
-test("Google brings the person back to the Invitation", async ({ page }) => {
-  await arriveAsVisitor(page);
-  await page.route("https://accounts.google.com/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "<title>Google</title>" }),
-  );
-  await page.goto("/en/sign-in?invitation=some-token");
-  const started = page.waitForRequest("**/api/auth/sign-in/social");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  expect((await started).postDataJSON()).toMatchObject({
-    callbackURL: "/en/invitations/some-token",
-  });
-  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//);
+for (const [name, kind, path] of [
+  ["the Invitation", "invitation", "invitations"],
+  ["the takeover link", "takeover", "takeovers"],
+] as const)
+  test(`Google brings the person back to ${name}`, async ({ page }) => {
+    await arriveAsVisitor(page);
+    await page.route("https://accounts.google.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>Google</title>" }),
+    );
+    await page.goto(`/en/sign-in?${kind}=some-token`);
+    const started = page.waitForRequest("**/api/auth/sign-in/social");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    expect((await started).postDataJSON()).toMatchObject({
+      callbackURL: `/en/${path}/some-token`,
+    });
+    await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//);
 
-  // The person refuses, and does not lose the Invitation.
-  const state = new URL(page.url()).searchParams.get("state");
-  await page.goto(`/api/auth/callback/google?error=access_denied&state=${state}`);
-  await expect(page).toHaveURL(/\/en\/sign-in\?invitation=some-token&error=/);
-  await expect(page.getByText("Signing in with Google did not work.")).toBeVisible();
-});
+    // The person refuses, and does not lose the link.
+    const state = new URL(page.url()).searchParams.get("state");
+    await page.goto(`/api/auth/callback/google?error=access_denied&state=${state}`);
+    await expect(page).toHaveURL(new RegExp(`/en/sign-in\\?${kind}=some-token&error=`));
+    await expect(page.getByText("Signing in with Google did not work.")).toBeVisible();
+  });

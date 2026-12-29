@@ -5,9 +5,9 @@ import { InvitationClosed, openInvitation } from "@/server/access";
 import { getAccount } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 import { primaryButtonClass } from "../../button";
-import { signInHref } from "../invitation-href";
+import { signInHref } from "../../group-link";
+import { MemberNameForm } from "../../member-name-form";
 import { submitJoin } from "./actions";
-import { JoinForm } from "./join-form";
 
 type Props = PageProps<"/[locale]/invitations/[token]">;
 
@@ -47,12 +47,18 @@ export default async function InvitationPage({ params }: Props) {
           {t("home")}
         </Link>
       ) : account ? (
-        <JoinForm submit={submitJoin.bind(null, token, locale)} initialName={account.name} />
+        <MemberNameForm
+          texts="Join"
+          submit={submitJoin.bind(null, token, locale)}
+          closed={t("closed")}
+          initialName={account.name}
+          autoComplete="name"
+        />
       ) : (
         <>
           <p className="mt-4">{t("signInFirst")}</p>
           <Link
-            href={signInHref(token)}
+            href={signInHref({ kind: "invitation", token })}
             className={`${primaryButtonClass} mt-6 inline-flex items-center`}
           >
             {t("signIn")}
