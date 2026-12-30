@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { addDays, addMonths, dayToUtc, weekOf, type Day } from "@/lib/calendar";
+import { useMonthName } from "../use-day-name";
 import { calendarHref, type CalendarView } from "../calendar-href";
 import { LinkPending } from "../../../link-pending";
 
@@ -27,6 +28,7 @@ export function PeriodNav({
 }) {
   const t = useTranslations("Calendar");
   const format = useFormatter();
+  const monthName = useMonthName();
   const week = weekOf(day);
   const step = (count: number) =>
     view === "week" ? addDays(day, 7 * count) : addMonths(day, count);
@@ -46,7 +48,7 @@ export function PeriodNav({
           month: "long",
           year: "numeric",
         })
-      : format.dateTime(dayToUtc(day), { timeZone: "UTC", month: "long", year: "numeric" });
+      : monthName(day);
   const button = `${buttonBase} ${isCompact ? "px-2 text-sm" : "px-4"}`;
   const go = (label: string, date: Day, children: ReactNode) => (
     <Link href={calendarHref(groupId, { view, date })} className={button} aria-label={label}>

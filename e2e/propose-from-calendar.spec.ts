@@ -14,8 +14,8 @@ test.beforeEach(({ isMobile }) => test.skip(isMobile, "A phone shows a list, wit
 const HOUR = 48;
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 const slotLink = (page: Page, day: string) => page.locator(`#slot-${day}`);
-const date = (page: Page) => page.getByLabel("Date", { exact: true });
-const time = (page: Page) => page.getByLabel("Time", { exact: true });
+const date = (page: Page) => page.locator("[name=date]");
+const time = (page: Page) => page.locator("[name=time]");
 /** A slot that is shown, and that React listens to: before that, it ignores pointer and keys. */
 async function readySlot(page: Page, day: string) {
   const slot = slotLink(page, day);

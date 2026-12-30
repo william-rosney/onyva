@@ -51,6 +51,13 @@ export function addMonths(day: Day, count: number): Day {
   return toDay(date);
 }
 
+/** The same date `count` months away, or the last day of a month that is too short. */
+export function shiftMonths(day: Day, count: number): Day {
+  const lastDay = addDays(addMonths(day, count + 1), -1);
+  const sameDate = `${lastDay.slice(0, 7)}${day.slice(7)}`;
+  return sameDate < lastDay ? sameDate : lastDay;
+}
+
 /** The seven days of the week around `day`, from Monday. */
 export function weekOf(day: Day): Day[] {
   const monday = addDays(day, -((dayToUtc(day).getUTCDay() + 6) % 7));

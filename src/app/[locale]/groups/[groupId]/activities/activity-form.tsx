@@ -6,7 +6,9 @@ import type { ActivityField, ActivityFormState, ActivityFormValues } from "./act
 import { primaryButtonClass } from "../../../button";
 import { Field } from "../../../field";
 import { useKeptForm } from "../../../use-kept-form";
+import { DateField } from "./date-field";
 import { IllustrationPicker } from "./illustration-picker";
+import { TimeField } from "./time-field";
 import { textLinkClass } from "../../../text-link";
 
 type Submit = (state: ActivityFormState, formData: FormData) => Promise<ActivityFormState>;
@@ -43,13 +45,11 @@ export function ActivityForm({
         {(props) => <input {...props} defaultValue={values.title} required autoComplete="off" />}
       </Field>
       <div className="grid gap-6 sm:grid-cols-2">
-        <Field {...field("date")}>
-          {(props) => (
-            <input {...props} type="date" min={today} defaultValue={values.date} required />
-          )}
+        <Field {...field("date")} hint={t("dateHint")}>
+          {(props) => <DateField {...props} today={today} defaultValue={values.date} required />}
         </Field>
         <Field {...field("time")} hint={t("timezone", { timezone: timezone.replaceAll("_", " ") })}>
-          {(props) => <input {...props} type="time" defaultValue={values.time} required />}
+          {(props) => <TimeField {...props} defaultValue={values.time} required />}
         </Field>
       </div>
       <Field {...field("description")} optional={optional}>

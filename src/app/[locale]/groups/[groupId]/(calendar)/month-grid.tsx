@@ -5,7 +5,7 @@ import { activityColors } from "../activity-look";
 import { activityHref, proposeHref, type CalendarPosition } from "../calendar-href";
 import { CancelledTag } from "../cancelled-tag";
 import { LinkPending } from "../../../link-pending";
-import { useDayName } from "../use-day-name";
+import { useDayName, useMonthName } from "../use-day-name";
 import type { Group } from "../load";
 import type { CalendarActivity } from "./calendar-activity";
 import { FreeDay, FreeSlots } from "./free-slots";
@@ -28,14 +28,13 @@ export function MonthGrid({
   const t = useTranslations("Calendar");
   const format = useFormatter();
   const dayName = useDayName();
+  const monthName = useMonthName();
   const weeks = monthOf(month);
 
   return (
     <FreeSlots days={weeks.flat().filter((day) => day >= today)} help={t("chooseDay")}>
       <table className="w-full table-fixed border-collapse">
-        <caption className="sr-only">
-          {format.dateTime(dayToUtc(month), { timeZone: "UTC", month: "long", year: "numeric" })}
-        </caption>
+        <caption className="sr-only">{monthName(month)}</caption>
         <thead>
           <tr>
             {weeks[0]!.map((day) => (

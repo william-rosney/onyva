@@ -27,7 +27,7 @@ test("a Member proposes an Activity, then edits it", async ({ page }) => {
   }
   await page.getByRole("link", { name: "Propose an activity" }).click();
   await expect(heading(page)).toHaveText("Propose an activity");
-  await expect(page.getByLabel("Date")).toHaveValue(inDays(8));
+  await expect(page.locator("[name=date]")).toHaveValue(inDays(8));
   await expectAccessible(page);
 
   await page.getByLabel("Title").fill("Sushi night");
@@ -66,7 +66,7 @@ test("a Member proposes an Activity, then edits it", async ({ page }) => {
 
   await page.getByRole("link", { name: "Edit" }).click();
   await expect(heading(page)).toHaveText("Edit the activity");
-  await expect(page.getByLabel("Time", { exact: true })).toHaveValue("19:45");
+  await expect(page.getByLabel("Time", { exact: true })).toHaveValue("7:45 PM");
   await expect(page.getByLabel("Cost per person")).toHaveValue("22.50");
   await expect(page.getByRole("radio", { name: "Meal" })).toBeChecked();
   await page.getByLabel("Title").fill("Ramen night");
@@ -86,7 +86,7 @@ for (const { locale, submit, title, messages } of [
     title: "Title",
     messages: [
       "Give the activity a title.",
-      "Choose a time.",
+      "Enter a time, such as 7:30 PM.",
       "Enter a web address, such as https://example.com.",
       "Enter an amount, such as 12.50.",
       "Enter a whole number of minutes, such as 45.",
@@ -98,7 +98,7 @@ for (const { locale, submit, title, messages } of [
     title: "Titre",
     messages: [
       "Donnez un titre à l'activité.",
-      "Choisissez une heure.",
+      "Saisissez une heure, comme 19:30.",
       "Saisissez une adresse web, comme https://example.com.",
       "Saisissez un montant, comme 12,50.",
       "Saisissez un nombre entier de minutes, comme 45.",
@@ -116,7 +116,7 @@ for (const { locale, submit, title, messages } of [
     await page.getByRole("button", { name: submit, exact: true }).click();
 
     for (const [index, name] of names.entries()) {
-      const input = page.locator(`[name=${name}]`);
+      const input = page.locator(`#${name}`);
       await expect(input).toHaveAttribute("aria-invalid", "true");
       await expect(input).toHaveAccessibleDescription(new RegExp(`^${escape(messages[index]!)}`));
       await expect(visible(page, messages[index]!)).toBeVisible();

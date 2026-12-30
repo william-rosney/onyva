@@ -12,3 +12,10 @@ export function useDayName() {
       month: "long",
     });
 }
+
+/** Names the month around a day, such as "December 2026". */
+export function useMonthName() {
+  const format = useFormatter();
+  return (day: Day) =>
+    format.dateTime(dayToUtc(day), { timeZone: "UTC", month: "long", year: "numeric" });
+}
