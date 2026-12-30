@@ -11,17 +11,18 @@ timeout=${DEPLOY_TIMEOUT:-300}
 # This log is public: it shows neither the answers nor the address of Dokploy. The token goes through a file descriptor, so that it
 # does not appear in the list of processes.
 call() {
-  curl --fail --silent --max-time 30 --output /dev/null \
+  local status
+  status=$(curl --fail --silent --max-time 30 --output /dev/null --write-out '%{http_code}' \
     --header @<(printf 'x-api-key: %s' "$DOKPLOY_TOKEN") \
-    --json "$2" "$DOKPLOY_URL/api/$1" || {
-    echo "Dokploy did not accept $1 (curl error $?)" >&2
+    --json "$2" "$DOKPLOY_URL/api/$1") || {
+    echo "Dokploy did not accept $1 (HTTP status $status, 000 means no answer)" >&2
     return 1
   }
 }
 
-# The image is public, so it needs no registry account.
+# The image is public, so it needs no registry account. Dokploy refuses null here.
 call application.saveDockerProvider "$(jq -n --arg id "$DOKPLOY_APPLICATION_ID" --arg image "$image" \
-  '{applicationId: $id, dockerImage: $image, username: null, password: null, registryUrl: null}')"
+  '{applicationId: $id, dockerImage: $image, username: "", password: "", registryUrl: ""}')"
 call application.deploy "$(jq -n --arg id "$DOKPLOY_APPLICATION_ID" --arg title "$version" \
   '{applicationId: $id, title: $title}')"
 
