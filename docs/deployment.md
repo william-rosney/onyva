@@ -15,12 +15,14 @@ A migration runs while the previous version may still be needed. **Each migratio
 
 ### Database, in Dokploy
 
-- Postgres 17 with a persistent volume, no external port, and a memory limit of 512 MB.
+- Postgres 17, with the image `postgres:17-alpine`: Dokploy offers a later version by default. It creates the persistent volume itself.
+- No external port.
+- A memory limit of 512 MB, which Dokploy expects in bytes: `536870912`.
 
 ### App, in Dokploy
 
 - An application with the Docker provider. The first deployment sets its image.
-- One replica (see [ADR 0001](adr/0001-postgres-and-better-auth-instead-of-supabase.md)) and a memory limit of 512 MB.
+- One replica (see [ADR 0001](adr/0001-postgres-and-better-auth-instead-of-supabase.md)) and a memory limit of 512 MB, also `536870912`.
 - Update configuration: order `stop-first`, failure action `rollback`. The site is briefly unavailable during a deployment, but two app containers never run together.
 - A domain with HTTPS, a Let's Encrypt certificate and container port 3000. The image has its own health check.
 - The variables listed in [.env.example](../.env.example). The server refuses to start when one is invalid, and names it in the log.
