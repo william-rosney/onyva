@@ -388,7 +388,7 @@
       "sessions": "<strong>Your sign-ins:</strong> for each one, your network address (IP) and the browser you use.",
       "groups": "<strong>Your groups:</strong> their name and timezone, your name and your role in each one, the activities you propose and your votes.",
       "limits": "<strong>Protection against abuse:</strong> for about a day, your network address and a coded form of the email address you type, to limit repeated attempts. A sign-in code that was never used is also kept for about a day, with its email address.",
-      "cookies": "<strong>In your browser:</strong> a cookie that keeps you signed in and, if needed, one that remembers your language. Another one protects signing in with Google while it takes place.",
+      "cookies": "<strong>In your browser:</strong> a cookie that keeps you signed in and, if needed, one that remembers your language. Another one protects signing in with Google while it takes place. If you hide the installation help, that choice is kept too.",
       "visibility": "The other members of a group see your name, your activities and your votes in it. Onyva never shows them your email address."
     },
     "represented": {
@@ -426,6 +426,22 @@
     "retry": "Try again",
     "retrying": "Trying again…",
     "home": "Back to the home page"
+  },
+  "Install": {
+    "title": "Install Onyva",
+    "description": "It opens full screen, from an icon on your home screen.",
+    "install": "Install",
+    "hide": "Hide",
+    "share": "Tap <strong>Share</strong> <icon></icon>, sometimes behind the <strong>•••</strong> button.",
+    "addToHome": "Choose <strong>Add to Home Screen</strong>.",
+    "add": "Tap <strong>Add</strong>.",
+    "signInAgain": "The app does not know you yet: you will sign in once more, the first time you open it.",
+    "demoStays": "The app opens on the home page: this demo stays in the browser."
+  },
+  "Offline": {
+    "title": "You are offline",
+    "description": "Onyva needs a network. This page opens by itself when yours is back.",
+    "retry": "Try again"
   },
   "NotFound": {
     "title": "This page cannot be found",

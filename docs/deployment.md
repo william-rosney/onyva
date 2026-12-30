@@ -34,6 +34,7 @@ A migration runs while the previous version may still be needed. **Each migratio
 
 - **Visitor addresses.** The sign-in and demo limits count visitors by the `x-forwarded-for` header. The proxy must replace the one a visitor sends, and pass on their real address: otherwise everyone shares one limit, or anyone can avoid it.
 - **Live Votes.** A Vote must appear in a second browser without a reload, which proves that the proxy does not hold the event stream back.
+- **Installation.** Install Onyva on an Android phone and on an iPhone, then sign in inside the application with a code and with Google. The tests only imitate these phones.
 
 ### Deployment access
 

@@ -5,6 +5,7 @@ import { dayOf, monthOf, weekOf } from "@/lib/calendar";
 import { allowsInvitation } from "@/server/access";
 import { proposeHref, readPosition } from "../calendar-href";
 import { DemoBanner } from "../demo-banner";
+import { InstallHelp } from "../install-help";
 import { LinkPending } from "../../../link-pending";
 import { LiveUpdates } from "../live-updates";
 import { loadActivities, loadGroup } from "../load";
@@ -79,6 +80,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         <DemoBanner group={group}>
           <p>{t("demoNotice")}</p>
         </DemoBanner>
+        <InstallHelp isDemo={group.expiresAt !== null} />
       </header>
 
       <div className="lg:hidden">

@@ -19,7 +19,7 @@ export default async function HomePage() {
   const otherLocale = locale === "fr" ? "en" : "fr";
 
   return (
-    <main className="bg-sun flex min-h-dvh flex-col justify-between gap-10 p-6 md:p-12">
+    <main className="bg-sun min-h-safe-dvh flex flex-col justify-between gap-10 p-6 md:p-12">
       <Brand />
       <div className="max-w-3xl">
         <h1 className="font-display text-4xl leading-tight font-extrabold text-balance md:text-6xl">

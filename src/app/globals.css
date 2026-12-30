@@ -19,13 +19,33 @@
 @layer base {
   /* Keeps what is focused or jumped to clear of the week strip, which sticks to the top. */
   html {
-    scroll-padding-top: 6.5rem;
+    scroll-padding-top: calc(6.5rem + env(safe-area-inset-top));
+  }
+
+  /* Clear of the notch and the home indicator. Zero on a screen that has neither. */
+  body {
+    background-color: white;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
+  /* The pages in one colour keep it up to the edges. */
+  body:has(> main.bg-sun) {
+    background-color: var(--color-sun);
+  }
+  body:has(> main.bg-tomato) {
+    background-color: var(--color-tomato);
   }
 
   :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
+}
+
+/* The height of the screen, without what the body leaves to the notch and the home indicator. */
+@utility min-h-safe-dvh {
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
 @utility travel-hatching {
