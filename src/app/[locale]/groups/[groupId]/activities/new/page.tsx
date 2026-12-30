@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { dayOf } from "@/lib/calendar";
-import { calendarHref, readPosition } from "../../calendar-href";
+import { calendarHref, readPosition, readProposal } from "../../calendar-href";
 import { loadGroup } from "../../load";
 import { submitProposal } from "../actions";
 import { ActivityForm } from "../activity-form";
@@ -20,7 +20,8 @@ export default async function ProposePage({ params, searchParams }: Props) {
     getLocale(),
     getTranslations("ActivityForm"),
   ]);
-  const { date } = readPosition(await searchParams);
+  const position = readPosition(await searchParams);
+  const { day, time } = readProposal(await searchParams);
   const today = dayOf(new Date(), group.timezone);
 
   return (
@@ -34,8 +35,9 @@ export default async function ProposePage({ params, searchParams }: Props) {
         initialValues={{
           title: "",
           description: "",
-          date: date && date > today ? date : today,
-          time: "",
+          date: day && day > today ? day : today,
+          // The time of a day gone by says nothing about today.
+          time: (day && day >= today && time) || "",
           place: "",
           link: "",
           cost: "",
@@ -44,7 +46,7 @@ export default async function ProposePage({ params, searchParams }: Props) {
         }}
         timezone={group.timezone}
         today={today}
-        leaveHref={calendarHref(groupId, { view: "week", date })}
+        leaveHref={calendarHref(groupId, position)}
       />
     </main>
   );

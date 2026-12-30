@@ -275,6 +275,9 @@
     "travelKey": "Temps de trajet avant l'activité",
     "loading": "Ouverture du calendrier…",
     "propose": "Proposer une activité",
+    "chooseSlot": "Utilisez les flèches pour changer de jour et d'heure.",
+    "chooseDay": "Utilisez les flèches pour changer de jour.",
+    "proposeOn": "Proposer le {date}",
     "switchGroup": "Changer de groupe",
     "members": "Membres",
     "invite": "Inviter"

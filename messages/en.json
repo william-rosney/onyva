@@ -275,6 +275,9 @@
     "travelKey": "Travel time before the activity",
     "loading": "Opening the calendar…",
     "propose": "Propose an activity",
+    "chooseSlot": "Use the arrow keys to change the day and the time.",
+    "chooseDay": "Use the arrow keys to change the day.",
+    "proposeOn": "Propose on {date}",
     "switchGroup": "Change group",
     "members": "Members",
     "invite": "Invite people"
