@@ -28,7 +28,10 @@ export function WeekList({ group, week, today, byDay, children }: Props) {
 
   return (
     <>
-      <nav aria-label={t("days")} className="sticky top-0 z-10 bg-white px-2 py-2 shadow-sm">
+      <nav
+        aria-label={t("days")}
+        className="sticky top-0 z-10 bg-white px-2 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 shadow-sm"
+      >
         <ol className="grid grid-cols-7 gap-1">
           {week.map((day) => {
             const activities = byDay.get(day) ?? [];

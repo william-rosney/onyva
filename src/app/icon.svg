@@ -1,0 +1,12 @@
+<!--
+  The icon of Onyva: the O of its name, with the check of a "yes".
+  Everything stays within the central 80%, the part Android keeps when it cuts its own shape.
+  After a change, render the PNG files again, from this folder:
+    for size in 192 512; do rsvg-convert -w $size icon.svg -o icons/$size.png; done
+    rsvg-convert -w 180 icon.svg -o apple-icon.png
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <path fill="#ffc933" d="M0 0h512v512H0z" />
+  <circle cx="256" cy="256" r="132" fill="#fff" stroke="#1b1030" stroke-width="56" />
+  <path stroke="#ff6a4d" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" d="m200 260 40 40 74-84" />
+</svg>

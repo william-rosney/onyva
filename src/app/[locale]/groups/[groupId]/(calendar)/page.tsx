@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import { Link } from "@/i18n/navigation";
 import { dayOf, monthOf, weekOf } from "@/lib/calendar";
 import { allowsInvitation } from "@/server/access";
 import { proposeHref, readPosition } from "../calendar-href";
 import { DemoBanner } from "../demo-banner";
+import { InstallHelp } from "../install-help";
+import { INSTALL_HELP_COOKIE } from "../install-help-cookie";
 import { LinkPending } from "../../../link-pending";
 import { LiveUpdates } from "../live-updates";
 import { loadActivities, loadGroup } from "../load";
@@ -34,6 +37,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
     getTranslations("Calendar"),
   ]);
   const { view, date } = readPosition(await searchParams);
+  const isHelpHidden = (await cookies()).has(INSTALL_HELP_COOKIE);
   const today = dayOf(new Date(), group.timezone);
   const day = date ?? today;
   const placed = activities.map((activity) => placeOnCalendar(activity, group.timezone));
@@ -79,6 +83,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         <DemoBanner group={group}>
           <p>{t("demoNotice")}</p>
         </DemoBanner>
+        {!isHelpHidden && <InstallHelp isDemo={group.expiresAt !== null} />}
       </header>
 
       <div className="lg:hidden">

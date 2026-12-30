@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type RefObject } from "react";
-import { outlineButtonClass } from "./button";
+import { filledButtonClass, outlineButtonClass } from "./button";
 
 /** Says how a change ended. It takes the focus, as the button pressed is often gone. */
 export function ChangeOutcome({
@@ -58,12 +58,7 @@ export function Confirmation({
         >
           {decline}
         </button>
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={onAccept}
-          className={`${outlineButtonClass} bg-ink text-white`}
-        >
+        <button type="button" disabled={isPending} onClick={onAccept} className={filledButtonClass}>
           {accept}
         </button>
       </div>

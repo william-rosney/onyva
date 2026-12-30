@@ -388,7 +388,7 @@
       "sessions": "<strong>Vos connexions :</strong> pour chacune, votre adresse réseau (IP) et le navigateur utilisé.",
       "groups": "<strong>Vos groupes :</strong> leur nom et leur fuseau horaire, votre nom et votre rôle dans chacun, les activités que vous proposez et vos votes.",
       "limits": "<strong>La protection contre les abus :</strong> pendant environ un jour, votre adresse réseau et une forme codée de l'adresse email saisie, pour limiter les tentatives répétées. Un code de connexion jamais utilisé est aussi gardé environ un jour, avec son adresse email.",
-      "cookies": "<strong>Dans votre navigateur :</strong> un cookie qui vous garde connecté et, si besoin, un autre qui retient votre langue. Un troisième protège la connexion avec Google pendant qu'elle a lieu.",
+      "cookies": "<strong>Dans votre navigateur :</strong> un cookie qui vous garde connecté et, si besoin, un autre qui retient votre langue. Un troisième protège la connexion avec Google pendant qu'elle a lieu. Si vous masquez l'aide à l'installation, ce choix est gardé aussi.",
       "visibility": "Les autres membres d'un groupe y voient votre nom, vos activités et vos votes. Onyva ne leur montre jamais votre adresse email."
     },
     "represented": {
@@ -426,6 +426,22 @@
     "retry": "Réessayer",
     "retrying": "Nouvel essai…",
     "home": "Retour à l'accueil"
+  },
+  "Install": {
+    "title": "Installer Onyva",
+    "description": "L'application s'ouvre en plein écran, depuis une icône sur votre écran d'accueil.",
+    "install": "Installer",
+    "hide": "Masquer",
+    "share": "Touchez <strong>Partager</strong> <icon></icon>, parfois derrière le bouton <strong>•••</strong>.",
+    "addToHome": "Choisissez <strong>Sur l'écran d'accueil</strong>.",
+    "add": "Touchez <strong>Ajouter</strong>.",
+    "signInAgain": "L'application ne vous connaît pas encore : vous vous connecterez une nouvelle fois, à la première ouverture.",
+    "demoStays": "L'application s'ouvre sur l'accueil : cette démo reste dans le navigateur."
+  },
+  "Offline": {
+    "title": "Vous êtes hors ligne",
+    "description": "Onyva a besoin du réseau. Cette page s'ouvrira d'elle-même à son retour.",
+    "retry": "Réessayer"
   },
   "NotFound": {
     "title": "Cette page est introuvable",
