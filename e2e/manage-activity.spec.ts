@@ -20,6 +20,11 @@ async function openActivity(page: Page, url: string, day: number, title: string)
 test("a Member proposes an Activity, then edits it", async ({ page }) => {
   const url = await openDemo(page);
   await page.goto(`${url}?date=${inDays(8)}`);
+  // On a phone, the button proposes on the day on screen.
+  if (test.info().project.name === "mobile") {
+    await page.locator(`[href="#day-${inDays(8)}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`#day-${inDays(8)}$`));
+  }
   await page.getByRole("link", { name: "Propose an activity" }).click();
   await expect(heading(page)).toHaveText("Propose an activity");
   await expect(page.getByLabel("Date")).toHaveValue(inDays(8));

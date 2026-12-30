@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import type { Sql } from "postgres";
 import { expectAccessible } from "./accessible";
+import { followGroupLink } from "./group-menu";
 import { openDemo, viewAs } from "./open-demo";
 import { createGroup, deletePerson, newPerson, signInHere } from "./people";
 import { signIn, test } from "./sign-in";
@@ -182,7 +183,7 @@ test("the visitor of a demo leaves it as a Member, then deletes another as an Ad
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(heading(page)).toHaveText("Sunday friends");
   expect(page.url()).not.toBe(first);
-  await page.getByRole("link", { name: "Members" }).click();
+  await followGroupLink(page, "Members");
   await deleteGroup(page).click();
   await page.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(page).toHaveURL(/\/en$/);
