@@ -7,6 +7,7 @@ import {
   minuteOfDay,
   monthOf,
   parseDay,
+  shiftMonths,
   weekOf,
 } from "./calendar";
 
@@ -89,5 +90,16 @@ describe("assignLanes", () => {
       { lane: 1, lanes: 2 },
       { lane: 0, lanes: 2 },
     ]);
+  });
+});
+
+describe("shiftMonths", () => {
+  it.each([
+    ["2027-03-15", 1, "2027-04-15"],
+    ["2027-01-31", 1, "2027-02-28"],
+    ["2027-01-15", -1, "2026-12-15"],
+    ["2027-03-31", -1, "2027-02-28"],
+  ])("moves %s by %i month to %s", (day, count, expected) => {
+    expect(shiftMonths(day, count)).toBe(expected);
   });
 });

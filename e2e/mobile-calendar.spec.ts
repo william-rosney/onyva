@@ -131,7 +131,7 @@ test("changing week highlights the same day of that week while it is in view", a
   await expect(page).toHaveURL(new RegExp(`date=${nextWeek[6]}`));
   await expectHighlighted(page, nextWeek[0]!);
   await page.getByRole("link", { name: "Propose an activity" }).click();
-  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(nextWeek[0]!);
+  await expect(page.locator("[name=date]")).toHaveValue(nextWeek[0]!);
 });
 
 test("the highlighted day is in view after a reload", async ({ page }) => {
@@ -195,13 +195,13 @@ test("the + button proposes on the day on screen and hides nothing", async ({ pa
   await inStrip(page, nextWeek[4]!).click();
   await expectHighlighted(page, nextWeek[4]!);
   await propose.click();
-  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(nextWeek[4]!);
+  await expect(page.locator("[name=date]")).toHaveValue(nextWeek[4]!);
 
   // A week without Activities has no days to scroll: the button keeps the date of the address.
   await sql`delete from activities where group_id = ${groupIdOf(url)}`;
   await page.goto(`${url}?date=${nextWeek[2]}`);
   await propose.click();
-  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(nextWeek[2]!);
+  await expect(page.locator("[name=date]")).toHaveValue(nextWeek[2]!);
 });
 
 for (const locale of ["en", "fr"]) {

@@ -4,7 +4,7 @@ export const inputClass =
   "border-ink aria-invalid:border-crimson mt-1 block min-h-12 w-full min-w-0 rounded-xl border-2 bg-white px-3 py-2 text-base";
 
 /** What an input needs to be tied to its hint and its error. */
-type InputProps = {
+export type InputProps = {
   id: string;
   name: string;
   className: string;
