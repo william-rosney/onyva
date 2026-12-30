@@ -1,6 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
-import NextLink from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { dayToUtc, type Day } from "@/lib/calendar";
 import { activityColors, ActivityIllustration } from "../activity-look";
@@ -10,6 +9,7 @@ import { LinkPending } from "../../../link-pending";
 import type { Group } from "../load";
 import { MemberFace } from "../member-face";
 import { comingCount, type CalendarActivity } from "./calendar-activity";
+import { DaySection, StripDay } from "./day-on-screen";
 
 type Props = {
   group: Group;
@@ -37,14 +37,9 @@ export function WeekList({ group, week, today, byDay, children }: Props) {
             const activities = byDay.get(day) ?? [];
             return (
               <li key={day}>
-                {/* Not a plain anchor: Next.js ignores Back after an address it did not set. */}
-                <DayLink
-                  href={isEmpty ? undefined : `#day-${day}`}
-                  aria-current={day === today ? "date" : undefined}
-                  className="aria-[current=date]:bg-ink flex min-h-16 flex-col items-center justify-center rounded-xl text-sm leading-tight aria-[current=date]:text-white"
-                >
+                <StripDay day={day} isLink={!isEmpty} isToday={day === today}>
                   {format.dateTime(dayToUtc(day), { timeZone: "UTC", weekday: "short" })}{" "}
-                  <strong className="font-display text-lg font-semibold">
+                  <strong className="font-display text-lg font-semibold decoration-2 underline-offset-4">
                     {format.dateTime(dayToUtc(day), { timeZone: "UTC", day: "numeric" })}
                   </strong>
                   <span className="sr-only">
@@ -58,7 +53,7 @@ export function WeekList({ group, week, today, byDay, children }: Props) {
                       />
                     ))}
                   </span>
-                </DayLink>
+                </StripDay>
               </li>
             );
           })}
@@ -69,13 +64,15 @@ export function WeekList({ group, week, today, byDay, children }: Props) {
 
       {!isEmpty &&
         week.map((day) => (
-          <section key={day} id={`day-${day}`} className="px-5 pb-6">
+          <DaySection key={day} day={day} className="px-5 pb-6">
             <h3 className="pb-2 text-lg font-bold first-letter:uppercase">
               {format.dateTime(dayToUtc(day), {
                 timeZone: "UTC",
                 weekday: "long",
                 day: "numeric",
                 month: "long",
+                // The week above leaves the year out, for lack of room.
+                year: day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
               })}
               {day === today && ` · ${t("today")}`}
             </h3>
@@ -90,23 +87,9 @@ export function WeekList({ group, week, today, byDay, children }: Props) {
             ) : (
               <p className="text-ink/75">{t("nothingPlanned")}</p>
             )}
-          </section>
+          </DaySection>
         ))}
     </>
-  );
-}
-
-/** Without `href`, when the week has no days to jump to, it is only a label. */
-function DayLink({
-  href,
-  ...props
-}: Omit<ComponentProps<typeof NextLink>, "href"> & { href?: string }) {
-  return href ? (
-    <NextLink href={href} {...props} />
-  ) : (
-    <span className={props.className} aria-current={props["aria-current"]}>
-      {props.children}
-    </span>
   );
 }
 

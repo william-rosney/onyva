@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessible";
+import { followGroupLink } from "./group-menu";
 import { openDemo } from "./open-demo";
 import { signIn, test } from "./sign-in";
 
@@ -33,7 +34,7 @@ test("a link followed without a network opens its page when the network returns"
   await waitUntilReady(page);
 
   await context.setOffline(true);
-  await page.getByRole("link", { name: "Members" }).click();
+  await followGroupLink(page, "Members");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("You are offline");
 
   await context.setOffline(false);

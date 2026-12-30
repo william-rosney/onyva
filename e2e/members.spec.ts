@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import type { Sql } from "postgres";
 import { addDays, dayOf } from "../src/lib/calendar";
 import { expectAccessible } from "./accessible";
+import { followGroupLink } from "./group-menu";
 import { groupIdOf, openDemo, viewAs } from "./open-demo";
 import { createGroup, deletePerson, newPerson, signInHere } from "./people";
 import { signIn, test } from "./sign-in";
@@ -16,7 +17,7 @@ const answers = (page: Page, name: string) =>
   page.getByRole("region", { name: new RegExp(`^${name} \\(`) });
 
 async function openMembers(page: Page) {
-  await page.getByRole("link", { name: "Members" }).click();
+  await followGroupLink(page, "Members");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Members");
 }
 
