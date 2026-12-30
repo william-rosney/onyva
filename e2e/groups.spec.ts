@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessible";
+import { followGroupLink, openGroupMenu } from "./group-menu";
 import { arriveAsVisitor, openDemo } from "./open-demo";
 import { createGroup, deletePerson, newPerson, signInHere } from "./people";
 import { signIn, test } from "./sign-in";
@@ -9,7 +10,7 @@ test.use({ timezoneId: "America/New_York" });
 test.describe.configure({ timeout: 60_000 });
 
 async function createLink(page: Page) {
-  await page.getByRole("link", { name: "Invite people" }).click();
+  await followGroupLink(page, "Invite people");
   await page.getByRole("button", { name: "Create a link" }).click();
   await expect(page.getByText("The link is ready.")).toBeFocused();
   return page.getByLabel("Invitation link").inputValue();
@@ -43,7 +44,7 @@ test("a person switches between their Groups", async ({ page, email }) => {
   await signIn(page, email);
   await createGroup(page, "Cousins");
   await createGroup(page, "Climbers");
-  await page.getByRole("link", { name: "Change group" }).click();
+  await followGroupLink(page, "Change group");
   await expect(page.getByRole("heading", { name: "My groups" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("link", { name: "Cousins" }).click();
@@ -81,6 +82,7 @@ test("someone opens the link, signs in and lands in the Group", async ({
     await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Cousins");
 
     // A Member does not manage the Invitation, and opening the link again leads to the Group.
+    await openGroupMenu(guest);
     await expect(guest.getByRole("link", { name: "Invite people" })).toBeHidden();
     expect((await guest.goto(`/en/groups/${groupId}/invitation`))?.status()).toBe(404);
     await guest.goto(link);
@@ -143,6 +145,7 @@ test("an expired link is refused, even to someone about to join", async ({ page,
 
 test("a demo offers no Invitation, and its visitor cannot create a Group", async ({ page }) => {
   const url = await openDemo(page);
+  await openGroupMenu(page);
   await expect(page.getByRole("link", { name: "Invite people" })).toBeHidden();
   expect((await page.goto(`${url}/invitation`))?.status()).toBe(404);
   await page.goto("/en/groups/new");
