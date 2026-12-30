@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
+import { ZodError } from "zod";
 import { createDb } from "@/server/db/client";
 import {
   activities,
@@ -245,6 +246,7 @@ describe("reading one Activity", () => {
       title: "Concert",
       description: "A quartet",
       startsAt: inHours(72),
+      endsAt: inHours(75),
       place: "The Basement",
       link: "https://example.com/",
       costCents: 3200,
@@ -398,6 +400,56 @@ describe("managing an Activity", () => {
     await restoreActivity(db, ...args);
     await vote("no");
     expect((await read(group)).votes).toMatchObject([{ answer: "no" }]);
+  });
+
+  it("may have an end, which editing changes or clears", async () => {
+    const group = await createGroup();
+    const args = [group.memberUser, group.groupId] as const;
+    const endsAt = inHours(51);
+    const { id } = await proposeActivity(db, ...args, { ...dinner, endsAt });
+    expect(await readActivity(db, ...args, id)).toMatchObject({ endsAt });
+
+    const later = inHours(100);
+    await editActivity(db, ...args, id, { ...dinner, endsAt: later });
+    expect(await readActivity(db, ...args, id)).toMatchObject({ endsAt: later });
+    await editActivity(db, ...args, id, dinner);
+    expect(await readActivity(db, ...args, id)).toMatchObject({ endsAt: null });
+  });
+
+  it("ignores an end that an older version left before the start", async () => {
+    const group = await createGroup();
+    const args = [group.memberUser, group.groupId] as const;
+    await db
+      .update(activities)
+      .set({ endsAt: inHours(1) })
+      .where(eq(activities.id, group.activityId));
+    expect(await readActivity(db, ...args, group.activityId)).toMatchObject({ endsAt: null });
+    expect(await listActivities(db, ...args)).toMatchObject([{ endsAt: null }]);
+  });
+
+  it("refuses an end that is not after the start", async () => {
+    const group = await createGroup();
+    const args = [group.memberUser, group.groupId] as const;
+    const before = await read(group);
+    for (const endsAt of [dinner.startsAt, inHours(47)]) {
+      const input = { ...dinner, endsAt };
+      await expect(proposeActivity(db, ...args, input)).rejects.toThrow(ZodError);
+      await expect(editActivity(db, ...args, group.activityId, input)).rejects.toThrow(ZodError);
+    }
+    expect(await read(group)).toEqual(before);
+    expect(await listActivities(db, ...args)).toHaveLength(1);
+  });
+
+  it("closes at the start, even when the end is still to come", async () => {
+    const group = await createGroup();
+    const args = [group.memberUser, group.groupId, group.activityId] as const;
+    await editActivity(db, ...args, { ...dinner, endsAt: inHours(72) });
+    await start(group);
+    for (const change of Object.values(changes)) {
+      await expect(change(...args)).rejects.toThrow(ChangeClosed);
+    }
+    const vote = { activityId: group.activityId, memberId: group.member, answer: "yes" } as const;
+    await expect(castVote(db, group.memberUser, group.groupId, vote)).rejects.toThrow(VotingClosed);
   });
 
   it("refuses a date in the past", async () => {
@@ -620,6 +672,10 @@ describe("Demo Groups", () => {
     expect(Math.max(...starts)).toBeGreaterThan(Date.now());
     expect(Math.max(...starts.map((s) => Math.abs(s - Date.now())))).toBeLessThan(15 * 24 * HOUR);
     expect(list.some(({ cancelledAt }) => cancelledAt)).toBe(true);
+    const ends = list.flatMap(({ startsAt, endsAt }) => (endsAt ? [{ startsAt, endsAt }] : []));
+    expect(ends.length).toBeGreaterThan(0);
+    expect(ends.length).toBeLessThan(list.length);
+    expect(ends.every(({ startsAt, endsAt }) => endsAt > startsAt)).toBe(true);
     expect(list.every(({ votes }) => votes.length > 0)).toBe(true);
   });
 

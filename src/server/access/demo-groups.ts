@@ -71,6 +71,14 @@ export async function openDemoGroup(
         title: activity.title,
         description: activity.description,
         startsAt: localTimeOnDay(now, activity.day, activity.time, options.timezone),
+        endsAt: activity.endTime
+          ? localTimeOnDay(
+              now,
+              activity.day + (activity.endTime < activity.time ? 1 : 0),
+              activity.endTime,
+              options.timezone,
+            )
+          : null,
         place: activity.place,
         link: activity.link,
         costCents: activity.costCents,

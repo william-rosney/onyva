@@ -124,7 +124,7 @@ test("times stay in the Group's timezone across a clock change", async ({ page, 
   const url = await openDemo(page);
   const groupId = groupIdOf(url);
   // Both are 19:30 in Paris, on either side of the change of 28 March 2027.
-  await sql`update activities set starts_at = '2027-03-27T18:30:00Z'
+  await sql`update activities set starts_at = '2027-03-27T18:30:00Z', ends_at = null
     where group_id = ${groupId} and title = 'Jazz concert'`;
   await sql`update activities set starts_at = '2027-03-28T17:30:00Z'
     where group_id = ${groupId} and title = 'Lebanese dinner'`;

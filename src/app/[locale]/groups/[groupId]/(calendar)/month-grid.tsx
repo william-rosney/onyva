@@ -7,6 +7,7 @@ import { CancelledTag } from "../cancelled-tag";
 import { LinkPending } from "../../../link-pending";
 import { useDayName, useMonthName } from "../use-day-name";
 import type { Group } from "../load";
+import { ActivityTime } from "./activity-time";
 import type { CalendarActivity } from "./calendar-activity";
 import { FreeDay, FreeSlots } from "./free-slots";
 
@@ -75,13 +76,7 @@ export function MonthGrid({
                           href={activityHref(group.id, activity.id, { view: "month", date: day })}
                           className={`relative block rounded-md px-2 py-1 text-sm leading-tight hover:underline ${activityColors(activity)}`}
                         >
-                          <time dateTime={activity.startsAt.toISOString()}>
-                            {format.dateTime(activity.startsAt, {
-                              timeZone: group.timezone,
-                              hour: "numeric",
-                              minute: "2-digit",
-                            })}
-                          </time>{" "}
+                          <ActivityTime activity={activity} timezone={group.timezone} />{" "}
                           <strong
                             className={`line-clamp-2 wrap-anywhere ${activity.cancelledAt ? "line-through" : ""}`}
                           >

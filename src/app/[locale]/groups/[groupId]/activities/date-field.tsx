@@ -18,26 +18,42 @@ import { outlineButtonClass } from "../../../button";
 import { useDayName, useMonthName } from "../use-day-name";
 import { PickerIcon, pickerClass, TypedInput, type TypedFieldProps } from "./typed-input";
 
-/** A date, typed or picked from a month. Past days cannot be picked. */
-export function DateField({ today, ...props }: TypedFieldProps & { today: Day }) {
+/** A date, typed or picked from a month. Days before `min` cannot be picked. */
+export function DateField({
+  today,
+  min = today,
+  pickLabel,
+  ...props
+}: TypedFieldProps & {
+  today: Day;
+  min?: Day;
+  /** Hears the date each time it changes, or null when it cannot be read. */
+  onValue?: (day: Day | null) => void;
+}) {
   return (
     <TypedInput
       {...props}
       read={readTypedDay}
       show={showDay}
       inputMode="numeric"
-      picker={(value, pick) => <DayPicker value={value} today={today} onPick={pick} />}
+      picker={(value, pick) => (
+        <DayPicker label={pickLabel} value={value} today={today} min={min} onPick={pick} />
+      )}
     />
   );
 }
 
 function DayPicker({
+  label,
   value,
   today,
+  min,
   onPick,
 }: {
+  label: string;
   value: Day | null;
   today: Day;
+  min: Day;
   onPick: (day: Day) => void;
 }) {
   const t = useTranslations("ActivityForm");
@@ -49,15 +65,15 @@ function DayPicker({
   /** The day the keyboard is on, while the month is open. */
   const [current, setCurrent] = useState<Day | null>(null);
 
-  const notPast = (day: Day) => (day < today ? today : day);
+  const allowed = (day: Day) => (day < min ? min : day);
   function moveTo(day: Day) {
-    flushSync(() => setCurrent(notPast(day)));
+    flushSync(() => setCurrent(allowed(day)));
     dialog.current?.querySelector<HTMLElement>("td [tabindex='0']")?.focus();
   }
   function open() {
-    flushSync(() => setCurrent(notPast(value ?? today)));
+    flushSync(() => setCurrent(allowed(value ?? min)));
     dialog.current?.showModal();
-    moveTo(value ?? today);
+    moveTo(value ?? min);
   }
   function onKeyDown(event: KeyboardEvent) {
     if (!current || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -83,7 +99,7 @@ function DayPicker({
     <>
       <button
         type="button"
-        aria-label={t("pickDate")}
+        aria-label={label}
         aria-haspopup="dialog"
         onClick={open}
         className={`${pickerClass} -outline-offset-4`}
@@ -106,8 +122,8 @@ function DayPicker({
                 type="button"
                 aria-label={t("previousMonth")}
                 // Not `disabled`, which would drop the focus of the keyboard that got here.
-                aria-disabled={isSameMonth(current, today)}
-                onClick={() => setCurrent(notPast(addMonths(current, -1)))}
+                aria-disabled={isSameMonth(current, min)}
+                onClick={() => setCurrent(allowed(addMonths(current, -1)))}
                 className="grid size-12 place-items-center rounded-full aria-disabled:opacity-30"
               >
                 <PickerIcon path="m15 5-7 7 7 7" />
@@ -153,7 +169,7 @@ function DayPicker({
                             type="button"
                             aria-label={dayName(day)}
                             aria-current={day === today ? "date" : undefined}
-                            disabled={day < today}
+                            disabled={day < min}
                             tabIndex={day === current ? 0 : -1}
                             onClick={() => {
                               onPick(day);

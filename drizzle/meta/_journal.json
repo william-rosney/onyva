@@ -43,6 +43,13 @@
       "when": 1798573073176,
       "tag": "0005_former_member_without_name",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798648568732,
+      "tag": "0006_activity_end",
+      "breakpoints": true
     }
   ]
 }

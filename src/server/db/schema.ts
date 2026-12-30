@@ -207,6 +207,8 @@ export const activities = pgTable(
     title: text().notNull(),
     description: text(),
     startsAt: instant().notNull(),
+    /** Null when nobody said how long it lasts. */
+    endsAt: instant(),
     place: text(),
     link: text(),
     /** Cost per person, in euro cents. */

@@ -38,6 +38,8 @@ export default async function ProposePage({ params, searchParams }: Props) {
           date: day && day > today ? day : today,
           // The time of a day gone by says nothing about today.
           time: (day && day >= today && time) || "",
+          endDate: "",
+          endTime: "",
           place: "",
           link: "",
           cost: "",

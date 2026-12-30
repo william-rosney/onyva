@@ -7,6 +7,7 @@ export type Day = string;
 export type Time = string;
 
 const MINUTE = 60_000;
+export const MINUTES_PER_DAY = 24 * 60;
 const toDay = (utc: Date): Day => utc.toISOString().slice(0, 10);
 
 /** Midnight UTC on that date. Format it with `timeZone: "UTC"` to display the date unchanged. */
@@ -30,7 +31,7 @@ export function dayOf(instant: Date, timezone: string): Day {
 
 /** Minutes shown on the clock since midnight, whatever hour the clocks skipped or repeated. */
 export function minuteOfDay(instant: Date, timezone: string): number {
-  return (wallClock(instant.getTime(), timezone) / MINUTE) % (24 * 60);
+  return (wallClock(instant.getTime(), timezone) / MINUTE) % MINUTES_PER_DAY;
 }
 
 /** The time an instant falls on in a timezone, "HH:MM". */

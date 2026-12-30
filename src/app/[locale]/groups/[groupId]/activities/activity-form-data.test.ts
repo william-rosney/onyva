@@ -40,6 +40,16 @@ describe("readActivityForm", () => {
     expect(read({ cost: "0" }).input).toMatchObject({ costCents: 0 });
   });
 
+  it("reads an end, with the clock change between it and the start", () => {
+    expect(
+      read({ date: "2027-03-27", time: "18:00", endDate: "2027-03-28", endTime: "18:00" }).input,
+    ).toMatchObject({
+      startsAt: new Date("2027-03-27T17:00:00Z"),
+      endsAt: new Date("2027-03-28T16:00:00Z"),
+    });
+    expect(read({ endDate: "", endTime: "" }).input?.endsAt).toBeUndefined();
+  });
+
   it.each([
     [{ title: "  " }, { title: "titleRequired" }],
     [{ title: "a".repeat(121) }, { title: "titleTooLong" }],
@@ -52,6 +62,16 @@ describe("readActivityForm", () => {
     [{ time: "25:00" }, { time: "timeInvalid" }],
     [{ date: "2027-03-20", time: "12:59" }, { time: "timePast" }],
     [{ time: "02:30" }, { time: "timeSkipped" }],
+    [{ endDate: "2027-03-28" }, { endTime: "timeInvalid" }],
+    [{ endTime: "21:00" }, { endDate: "dateInvalid" }],
+    [
+      { endDate: "soon", endTime: "late" },
+      { endDate: "dateInvalid", endTime: "timeInvalid" },
+    ],
+    [{ endDate: "2027-03-27", endTime: "21:00" }, { endDate: "endNotAfterStart" }],
+    [{ endDate: "2027-03-28", endTime: "19:30" }, { endTime: "endNotAfterStart" }],
+    [{ endDate: "2027-03-28", endTime: "18:00" }, { endTime: "endNotAfterStart" }],
+    [{ date: "2027-03-27", endDate: "2027-03-28", endTime: "02:30" }, { endTime: "timeSkipped" }],
     [{ link: "javascript:alert(1)" }, { link: "linkInvalid" }],
     [{ link: "not a link" }, { link: "linkInvalid" }],
     [{ cost: "-5" }, { cost: "costInvalid" }],
