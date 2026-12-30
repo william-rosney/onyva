@@ -12,7 +12,8 @@
     "noGroup": "Vous n'êtes dans aucun groupe pour l'instant. Créez-en un, ou ouvrez le lien d'invitation que vous avez reçu.",
     "admin": "Admin",
     "createGroup": "Créer un groupe",
-    "deleteAccount": "Supprimer mon compte"
+    "deleteAccount": "Supprimer mon compte",
+    "privacy": "Confidentialité"
   },
   "SignIn": {
     "title": "Se connecter",
@@ -39,7 +40,8 @@
       "sendFailed": "Le code n'a pas pu être envoyé. Réessayez dans un instant.",
       "failed": "La connexion n'a pas abouti. Réessayez dans un instant.",
       "google": "La connexion avec Google n'a pas abouti. Réessayez, ou recevez un code par email."
-    }
+    },
+    "privacy": "Confidentialité"
   },
   "GroupForm": {
     "title": "Créer un groupe",
@@ -370,6 +372,52 @@
       "museum": "Musée",
       "picnic": "Pique-nique",
       "concert": "Concert"
+    }
+  },
+  "Privacy": {
+    "title": "Confidentialité",
+    "home": "Retour à l'accueil",
+    "description": "Ce qu'Onyva conserve à votre sujet, et ce que vous pouvez faire. Ces données servent uniquement à faire fonctionner Onyva : il n'y a ni publicité ni mesure d'audience, et rien n'est vendu.",
+    "responsible": {
+      "title": "Qui est responsable",
+      "text": "{owner} est responsable d'Onyva. Pour toute question ou demande sur vos données, écrivez à <contact></contact>."
+    },
+    "stored": {
+      "title": "Ce qui est conservé",
+      "account": "<strong>Votre compte :</strong> votre adresse email. Si vous continuez avec Google, aussi votre nom, l'adresse de votre photo de profil et les jetons de connexion envoyés par Google.",
+      "sessions": "<strong>Vos connexions :</strong> pour chacune, votre adresse réseau (IP) et le navigateur utilisé.",
+      "groups": "<strong>Vos groupes :</strong> leur nom et leur fuseau horaire, votre nom et votre rôle dans chacun, les activités que vous proposez et vos votes.",
+      "limits": "<strong>La protection contre les abus :</strong> pendant environ un jour, votre adresse réseau et une forme codée de l'adresse email saisie, pour limiter les tentatives répétées. Un code de connexion jamais utilisé est aussi gardé environ un jour, avec son adresse email.",
+      "cookies": "<strong>Dans votre navigateur :</strong> un cookie qui vous garde connecté et, si besoin, un autre qui retient votre langue. Un troisième protège la connexion avec Google pendant qu'elle a lieu.",
+      "visibility": "Les autres membres d'un groupe y voient votre nom, vos activités et vos votes. Onyva ne leur montre jamais votre adresse email."
+    },
+    "represented": {
+      "title": "Les personnes sans compte",
+      "text": "Un admin peut ajouter à un groupe une personne qui n'utilise pas Onyva. C'est lui qui saisit le nom de cette personne et qui vote à sa place. Si vous avez été ajouté ainsi et n'êtes pas d'accord, demandez à un admin du groupe de vous retirer, ou écrivez à l'adresse ci-dessus pour faire effacer votre nom."
+    },
+    "demo": {
+      "title": "La démo",
+      "text": "Elle fonctionne sans compte et ne demande ni votre nom ni votre adresse email. Votre groupe de démo est supprimé après 24 heures, avec l'adresse réseau et le navigateur enregistrés à son ouverture."
+    },
+    "others": {
+      "title": "Qui d'autre traite ces données",
+      "cloudflare": "<strong>Cloudflare</strong> vérifie que vous n'êtes pas un robot quand vous ouvrez la démo ou demandez un code. Son <addendum>avenant de confidentialité Turnstile</addendum> indique ce que cette vérification collecte. Cloudflare stocke aussi les sauvegardes.",
+      "resend": "<strong>Resend</strong> reçoit votre adresse email pour vous envoyer les codes de connexion, depuis les États-Unis.",
+      "google": "<strong>Google</strong> n'intervient que si vous choisissez de vous connecter avec ce service.",
+      "host": "<strong>L'hébergeur</strong> fait fonctionner le serveur qui contient Onyva et ses données."
+    },
+    "duration": {
+      "title": "Combien de temps",
+      "sessions": "<strong>Une connexion</strong> dure 30 jours au maximum, puis elle est supprimée. Vous déconnecter la supprime aussitôt.",
+      "account": "<strong>Votre compte</strong> est conservé jusqu'à ce que vous le supprimiez, et <strong>un groupe</strong> jusqu'à ce qu'un admin le supprime.",
+      "backups": "<strong>Les sauvegardes</strong> sont faites chaque jour, et les 14 dernières sont gardées. Ce qui est supprimé peut donc y rester environ deux semaines."
+    },
+    "choices": {
+      "title": "Ce que vous pouvez faire",
+      "leave": "<strong>Quitter un groupe,</strong> depuis la liste de ses membres. Vos votes à venir sont supprimés. Vos activités et vos votes passés restent, avec votre nom.",
+      "delete": "<strong>Supprimer votre compte,</strong> depuis la page d'accueil. Votre nom et votre adresse email sont effacés. Vos activités et vos votes passés restent, sous le nom « Ancien membre ».",
+      "write": "<strong>Écrire à</strong> <contact></contact> pour obtenir une copie de vos données, ou les faire corriger ou effacer.",
+      "authority": "Si la réponse ne vous convient pas, vous pouvez vous adresser à l'autorité de protection des données de votre pays."
     }
   },
   "Error": {

@@ -59,7 +59,7 @@ The job only proves that the site answers with that version. When the version wa
 
 ## Back up and restore
 
-In Dokploy, add an S3 destination outside the server, then a daily backup of the database with a number of backups to keep. Each file is a compressed `pg_dump` archive.
+In Dokploy, add an S3 destination outside the server, then a daily backup of the database that keeps the latest 14. The privacy page states this number: change both together. Each file is a compressed `pg_dump` archive.
 
 Test a restore after the setup and after each major Postgres upgrade. Never test on the production database:
 

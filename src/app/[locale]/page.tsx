@@ -46,15 +46,20 @@ export default async function HomePage() {
           </>
         )}
       </div>
-      <Link
-        href="/"
-        locale={otherLocale}
-        hrefLang={otherLocale}
-        lang={otherLocale}
-        className={`${textLinkClass} self-start`}
-      >
-        {t("otherLocale")}
-      </Link>
+      <div className="flex flex-wrap gap-x-6">
+        <Link
+          href="/"
+          locale={otherLocale}
+          hrefLang={otherLocale}
+          lang={otherLocale}
+          className={textLinkClass}
+        >
+          {t("otherLocale")}
+        </Link>
+        <Link href="/privacy" className={textLinkClass}>
+          {t("privacy")}
+        </Link>
+      </div>
     </main>
   );
 }
