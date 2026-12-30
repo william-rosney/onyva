@@ -7,6 +7,7 @@ import { activityColors, ActivityIllustration } from "../activity-look";
 import { activityHref } from "../calendar-href";
 import { CancelledTag } from "../cancelled-tag";
 import { LinkPending } from "../../../link-pending";
+import { useDayName } from "../use-day-name";
 import type { Group } from "../load";
 import { MemberFace } from "../member-face";
 import { comingCount, type CalendarActivity } from "./calendar-activity";
@@ -24,6 +25,7 @@ type Props = {
 export function WeekList({ group, week, today, byDay, children }: Props) {
   const t = useTranslations("Calendar");
   const format = useFormatter();
+  const dayName = useDayName();
   const isEmpty = !week.some((day) => byDay.has(day));
 
   return (
@@ -71,12 +73,7 @@ export function WeekList({ group, week, today, byDay, children }: Props) {
         week.map((day) => (
           <section key={day} id={`day-${day}`} className="px-5 pb-6">
             <h3 className="pb-2 text-lg font-bold first-letter:uppercase">
-              {format.dateTime(dayToUtc(day), {
-                timeZone: "UTC",
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
+              {dayName(day)}
               {day === today && ` · ${t("today")}`}
             </h3>
             {byDay.has(day) ? (

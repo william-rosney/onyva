@@ -45,6 +45,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   const week = weekOf(day);
   const byDay = Map.groupBy(placed, (activity) => activity.day);
   const shared = { group, today, byDay };
+  const position = { view, date: day };
 
   return (
     <main className="mx-auto max-w-7xl pb-12">
@@ -55,7 +56,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
             {group.name}
           </h1>
           <Link
-            href={proposeHref(groupId, day)}
+            href={proposeHref(groupId, day, { from: position })}
             className="bg-ink relative inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white"
           >
             {t("propose")}
@@ -102,9 +103,9 @@ export default async function CalendarPage({ params, searchParams }: Props) {
           activities={placed}
         />
         {view === "week" ? (
-          <WeekGrid {...shared} week={week} />
+          <WeekGrid {...shared} week={week} position={position} />
         ) : (
-          <MonthGrid {...shared} month={day} />
+          <MonthGrid {...shared} month={day} position={position} />
         )}
       </div>
 

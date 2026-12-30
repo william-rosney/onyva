@@ -1,13 +1,16 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { assignLanes, dayToUtc, type Day } from "@/lib/calendar";
+import { assignLanes, dayToUtc, minuteOfDay, type Day } from "@/lib/calendar";
+import { openSlots, SLOT_MINUTES } from "@/lib/open-slots";
 import { activityColors } from "../activity-look";
-import { activityHref } from "../calendar-href";
+import { activityHref, type CalendarPosition } from "../calendar-href";
 import { CancelledTag } from "../cancelled-tag";
 import { LinkPending } from "../../../link-pending";
+import { useDayName } from "../use-day-name";
 import type { Group } from "../load";
 import { useDuration } from "../use-duration";
 import { comingCount, type CalendarActivity } from "./calendar-activity";
+import { FreeSlots, FreeTimes } from "./free-slots";
 
 const HOUR_HEIGHT = 48;
 /** Activities have no end time, so every block has the same height: room for its text. */
@@ -24,14 +27,18 @@ export function WeekGrid({
   week,
   today,
   byDay,
+  position,
 }: {
   group: Group;
   week: Day[];
   today: Day;
   byDay: Map<Day, CalendarActivity[]>;
+  /** Where the Calendar is open, to return there after proposing an Activity. */
+  position: CalendarPosition;
 }) {
   const t = useTranslations("Calendar");
   const format = useFormatter();
+  const dayName = useDayName();
   const duration = useDuration();
 
   const shown = week.flatMap((day) => byDay.get(day) ?? []);
@@ -41,8 +48,25 @@ export function WeekGrid({
   const lastMinute = Math.max(24 * 60, ...shown.map(({ minute }) => minute + BLOCK_MINUTES));
   const hours = Array.from({ length: 24 - firstHour }, (_, index) => firstHour + index);
 
+  const now = new Date();
+  const slotsByDay = new Map(
+    week.map((day) => [
+      day,
+      openSlots(day, group.timezone, now)
+        .map((time) => {
+          const clock = new Date(`${day}T${time}:00Z`);
+          return {
+            time,
+            top: px(minuteOfDay(clock, "UTC") - firstMinute),
+            label: format.dateTime(clock, { timeZone: "UTC", hour: "numeric", minute: "2-digit" }),
+          };
+        })
+        .filter(({ top }) => top >= 0),
+    ]),
+  );
+
   return (
-    <>
+    <FreeSlots days={week.filter((day) => slotsByDay.get(day)!.length > 0)} help={t("chooseSlot")}>
       <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
         <div aria-hidden="true" className="relative mt-14 text-sm">
           {hours.map((hour) => (
@@ -80,66 +104,78 @@ export function WeekGrid({
                   {day === today && <span className="sr-only"> ({t("today")})</span>}
                 </span>
               </h3>
-              <ul
+              <div
                 className="relative"
                 style={{
                   height: px(lastMinute - firstMinute),
                   background: `repeating-linear-gradient(rgb(27 16 48 / 0.15) 0 1px, transparent 1px ${HOUR_HEIGHT}px)`,
                 }}
               >
-                {activities.map((activity, index) => {
-                  const { lane, lanes: laneCount } = lanes[index]!;
-                  const start = travelStart(activity);
-                  return (
-                    <li
-                      key={activity.id}
-                      className="absolute px-0.5"
-                      style={{
-                        top: px(start - firstMinute),
-                        left: `${(lane / laneCount) * 100}%`,
-                        width: `${100 / laneCount}%`,
-                      }}
-                    >
-                      {start < activity.minute && (
-                        <div
-                          aria-hidden="true"
-                          className="travel-hatching rounded-t"
-                          style={{ height: px(activity.minute - start) }}
-                        />
-                      )}
-                      <Link
-                        href={activityHref(group.id, activity.id, { view: "week", date: day })}
-                        className={`relative flex flex-col items-start overflow-hidden rounded-lg p-2 text-sm leading-tight hover:underline ${activityColors(activity)}`}
-                        style={{ height: px(BLOCK_MINUTES) }}
+                <FreeTimes
+                  groupId={group.id}
+                  position={position}
+                  day={day}
+                  label={t("proposeOn", {
+                    date: dayName(day),
+                  })}
+                  slots={slotsByDay.get(day)!}
+                  slotHeight={px(SLOT_MINUTES)}
+                />
+                <ul>
+                  {activities.map((activity, index) => {
+                    const { lane, lanes: laneCount } = lanes[index]!;
+                    const start = travelStart(activity);
+                    return (
+                      <li
+                        key={activity.id}
+                        className="absolute px-0.5"
+                        style={{
+                          top: px(start - firstMinute),
+                          left: `${(lane / laneCount) * 100}%`,
+                          width: `${100 / laneCount}%`,
+                        }}
                       >
-                        <time dateTime={activity.startsAt.toISOString()}>
-                          {format.dateTime(activity.startsAt, {
-                            timeZone: group.timezone,
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })}
-                        </time>
-                        <strong
-                          className={`line-clamp-2 wrap-anywhere ${activity.cancelledAt ? "line-through" : ""}`}
-                        >
-                          {activity.title}
-                        </strong>
-                        {activity.cancelledAt ? (
-                          <CancelledTag className="text-xs" />
-                        ) : (
-                          <span>{t("coming", { count: comingCount(activity) })}</span>
-                        )}
                         {start < activity.minute && (
-                          <span className="sr-only">
-                            {t("travel", { duration: duration(activity.travelMinutes!) })}
-                          </span>
+                          <div
+                            aria-hidden="true"
+                            className="travel-hatching rounded-t"
+                            style={{ height: px(activity.minute - start) }}
+                          />
                         )}
-                        <LinkPending />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                        <Link
+                          href={activityHref(group.id, activity.id, { view: "week", date: day })}
+                          className={`relative flex flex-col items-start overflow-hidden rounded-lg p-2 text-sm leading-tight hover:underline ${activityColors(activity)}`}
+                          style={{ height: px(BLOCK_MINUTES) }}
+                        >
+                          <time dateTime={activity.startsAt.toISOString()}>
+                            {format.dateTime(activity.startsAt, {
+                              timeZone: group.timezone,
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </time>
+                          <strong
+                            className={`line-clamp-2 wrap-anywhere ${activity.cancelledAt ? "line-through" : ""}`}
+                          >
+                            {activity.title}
+                          </strong>
+                          {activity.cancelledAt ? (
+                            <CancelledTag className="text-xs" />
+                          ) : (
+                            <span>{t("coming", { count: comingCount(activity) })}</span>
+                          )}
+                          {start < activity.minute && (
+                            <span className="sr-only">
+                              {t("travel", { duration: duration(activity.travelMinutes!) })}
+                            </span>
+                          )}
+                          <LinkPending />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </section>
           );
         })}
@@ -148,6 +184,6 @@ export function WeekGrid({
         <span aria-hidden="true" className="travel-hatching h-4 w-8 rounded" />
         {t("travelKey")}
       </p>
-    </>
+    </FreeSlots>
   );
 }

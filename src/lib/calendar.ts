@@ -3,6 +3,9 @@ import { wallClock } from "./zoned-time";
 /** A date on the Calendar, "YYYY-MM-DD", with no time and no timezone. */
 export type Day = string;
 
+/** A time on the clock, "HH:MM", with no date and no timezone. */
+export type Time = string;
+
 const MINUTE = 60_000;
 const toDay = (utc: Date): Day => utc.toISOString().slice(0, 10);
 
@@ -16,6 +19,10 @@ export function parseDay(value: unknown): Day | null {
   return !Number.isNaN(date.getTime()) && toDay(date) === value ? value : null;
 }
 
+/** Reads a time, "HH:MM", or returns null when it is not a real one. */
+export const parseTime = (value: unknown): Time | null =>
+  typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null;
+
 /** The date an instant falls on in a timezone. */
 export function dayOf(instant: Date, timezone: string): Day {
   return toDay(new Date(wallClock(instant.getTime(), timezone)));
@@ -27,7 +34,7 @@ export function minuteOfDay(instant: Date, timezone: string): number {
 }
 
 /** The time an instant falls on in a timezone, "HH:MM". */
-export function timeOf(instant: Date, timezone: string): string {
+export function timeOf(instant: Date, timezone: string): Time {
   return new Date(wallClock(instant.getTime(), timezone)).toISOString().slice(11, 16);
 }
 

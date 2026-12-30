@@ -1,4 +1,4 @@
-import { dayOf, parseDay, timeOf } from "@/lib/calendar";
+import { dayOf, parseDay, parseTime, timeOf } from "@/lib/calendar";
 import { instantAt } from "@/lib/zoned-time";
 import { activityInput, type ActivityInput } from "@/server/access";
 import type { Activity } from "../load";
@@ -32,12 +32,12 @@ export function readActivityForm(
 
   const errors: ActivityFormErrors = {};
   const day = parseDay(values.date);
-  const hasTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(values.time);
+  const time = parseTime(values.time);
   if (!day) errors.date = "dateInvalid";
-  if (!hasTime) errors.time = "timeInvalid";
-  const startsAt = day && hasTime ? instantAt(day, values.time, timezone) : null;
+  if (!time) errors.time = "timeInvalid";
+  const startsAt = day && time ? instantAt(day, time, timezone) : null;
   if (day && day < dayOf(now, timezone)) errors.date = "datePast";
-  else if (day && hasTime && !startsAt) errors.time = "timeSkipped";
+  else if (day && time && !startsAt) errors.time = "timeSkipped";
   else if (startsAt && startsAt <= now) errors.time = "timePast";
 
   const cost = values.cost.replace(/\s/g, "").replace(",", ".");
