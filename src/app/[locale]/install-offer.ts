@@ -8,11 +8,7 @@ type InstallPromptEvent = Event & { prompt: () => Promise<unknown> };
 /** How this phone installs the application: with a button, or with steps to follow. */
 type InstallMethod = "button" | "steps";
 
-const DISMISSED = "install-help-dismissed";
-
-let prompt: InstallPromptEvent | null = null;
-/** Remembers the choice for this page when the browser refuses to store it. */
-let isDismissed = false;
+let offer: InstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
 
 function changed() {
@@ -24,50 +20,28 @@ function keepPrompt(event: Event) {
   if (!/Android/.test(navigator.userAgent)) return;
   // Chrome would otherwise show its own banner, on any page.
   event.preventDefault();
-  prompt = event as InstallPromptEvent;
+  offer = event as InstallPromptEvent;
   changed();
 }
 
 function forgetPrompt() {
-  prompt = null;
+  offer = null;
   changed();
 }
 
 /**
- * Keeps Chrome's offer for later. It comes once per load, on any page, so this must be listening
- * everywhere and not only in a Group.
+ * Chrome makes its offer once per load, on any page and sometimes before React is ready. This is
+ * why `installable.tsx` loads this module everywhere, and why it listens as soon as it is loaded.
  */
-export function listenForInstallPrompt() {
+if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", keepPrompt);
   window.addEventListener("appinstalled", forgetPrompt);
-  return () => {
-    window.removeEventListener("beforeinstallprompt", keepPrompt);
-    window.removeEventListener("appinstalled", forgetPrompt);
-  };
 }
 
 /** Opens Chrome's own question. An offer only works once, whatever the answer. */
 export function install() {
-  prompt?.prompt().catch(console.error);
+  offer?.prompt().catch(console.error);
   forgetPrompt();
-}
-
-export function dismissInstallHelp() {
-  isDismissed = true;
-  try {
-    localStorage.setItem(DISMISSED, "true");
-  } catch (error) {
-    console.error(error);
-  }
-  changed();
-}
-
-function wasDismissed() {
-  try {
-    return isDismissed || localStorage.getItem(DISMISSED) !== null;
-  } catch {
-    return isDismissed;
-  }
 }
 
 /** An iPad presents itself as a Mac, but no Mac has a touch screen. */
@@ -80,8 +54,8 @@ const isInstalled = () =>
   ("standalone" in navigator && navigator.standalone === true);
 
 function currentMethod(): InstallMethod | null {
-  if (isInstalled() || wasDismissed()) return null;
-  if (prompt) return "button";
+  if (isInstalled()) return null;
+  if (offer) return "button";
   return isAppleTouch() ? "steps" : null;
 }
 
@@ -90,5 +64,5 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** Nothing when the application is installed, cannot be, or when the help was dismissed. */
+/** Nothing when the application is installed, or cannot be. */
 export const useInstallMethod = () => useSyncExternalStore(subscribe, currentMethod, () => null);

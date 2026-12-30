@@ -94,6 +94,8 @@ test("a person leaves for Google, and is told when it did not work", async ({ pa
     route.fulfill({ contentType: "text/html", body: "<title>Google</title>" }),
   );
   await page.goto("/en/sign-in");
+  // The way back from Google goes through the service worker, as in the installed application.
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//);
   const address = new URL(page.url()).searchParams;

@@ -73,8 +73,12 @@ test.describe("on an iPhone", () => {
     await expect(helpIn(page)).toContainText("this demo stays in the browser");
     await expectAccessible(page);
 
+    const saved = page.waitForResponse((response) => response.request().method() === "POST");
     await helpIn(page).getByRole("button", { name: "Hide" }).click();
     await expect(helpIn(page)).toBeHidden();
+    await saved;
+    // Safari does the same after seven days without a visit.
+    await page.evaluate(() => localStorage.clear());
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sunday friends");
     await expect(helpIn(page)).toBeHidden();

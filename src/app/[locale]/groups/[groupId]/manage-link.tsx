@@ -2,12 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
-import { outlineButtonClass } from "../../button";
+import { filledButtonClass, outlineButtonClass } from "../../button";
 import { Field } from "../../field";
 import { ChangeOutcome, Confirmation } from "../../confirmation";
 import { useChange } from "../../use-change";
-
-const primary = `${outlineButtonClass} bg-ink text-white`;
 
 type Outcome = "nowCreated" | "nowRevoked" | "copied" | "copyFailed" | "failed";
 
@@ -62,7 +60,7 @@ export function ManageLink({
             type="button"
             disabled={isPending}
             onClick={() => change(create, "nowCreated")}
-            className={`${primary} mt-4`}
+            className={`${filledButtonClass} mt-4`}
           >
             {t(isPending ? "creating" : "create")}
           </button>
@@ -93,7 +91,7 @@ export function ManageLink({
               />
             ) : (
               <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => copy(link)} className={primary}>
+                <button type="button" onClick={() => copy(link)} className={filledButtonClass}>
                   {t("copy")}
                 </button>
                 <button type="button" {...asks("revoke")} className={outlineButtonClass}>
