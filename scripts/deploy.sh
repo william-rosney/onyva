@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Tells Dokploy to run an image, then waits until the site answers with that version.
+# Usage: scripts/deploy.sh <image> <version>
+# Needs DOKPLOY_URL, DOKPLOY_APPLICATION_ID, DOKPLOY_TOKEN and SITE_URL.
+set -euo pipefail
+
+image=$1
+version=$2
+timeout=${DEPLOY_TIMEOUT:-300}
+
+# Answers are never printed: this log is public. The token goes through a file descriptor, so that it
+# does not appear in the list of processes.
+call() {
+  curl --fail --silent --show-error --max-time 30 --output /dev/null \
+    --header @<(printf 'x-api-key: %s' "$DOKPLOY_TOKEN") \
+    --json "$2" "$DOKPLOY_URL/api/$1"
+}
+
+# The image is public, so it needs no registry account.
+call application.saveDockerProvider "$(jq -n --arg id "$DOKPLOY_APPLICATION_ID" --arg image "$image" \
+  '{applicationId: $id, dockerImage: $image, username: null, password: null, registryUrl: null}')"
+call application.deploy "$(jq -n --arg id "$DOKPLOY_APPLICATION_ID" --arg title "$version" \
+  '{applicationId: $id, title: $title}')"
+
+echo "Waiting for $SITE_URL to run $version"
+until curl --fail --silent --max-time 10 "$SITE_URL/api/health" |
+  jq -e --arg version "$version" '.version == $version' >/dev/null 2>&1; do
+  if ((SECONDS > timeout)); then
+    echo "The site does not run this version after $timeout seconds. Read the log in Dokploy." >&2
+    exit 1
+  fi
+  sleep 5
+done
+echo "Deployed"

@@ -33,7 +33,13 @@ pnpm build && pnpm test:e2e
 
 The browser tests need Chromium once: `pnpm exec playwright install chromium`.
 
+`scripts/check-image.sh` checks the production image, once built with `docker build -t onyva .`: `scripts/check-image.sh onyva`.
+
 GitHub Actions runs all of these on every pull request.
+
+## Deploy it
+
+Merging to `main` deploys. [docs/deployment.md](docs/deployment.md) explains the setup, the rollback and the backups.
 
 ## Contribute
 

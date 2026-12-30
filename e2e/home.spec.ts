@@ -22,5 +22,5 @@ test("the root address follows the browser's language", async ({ browser, baseUR
 test("the health check reports the database", async ({ request }) => {
   const response = await request.get("/api/health");
   expect(response.status()).toBe(200);
-  expect(await response.json()).toEqual({ database: "up" });
+  expect(await response.json()).toEqual({ database: "up", version: null });
 });
