@@ -11,7 +11,7 @@ import { INSTALL_HELP_COOKIE } from "../install-help-cookie";
 import { LinkPending } from "../../../link-pending";
 import { LiveUpdates } from "../live-updates";
 import { loadActivities, loadGroup } from "../load";
-import { placeOnCalendar } from "./calendar-activity";
+import { placeOnDays } from "./calendar-activity";
 import { DayOnScreenProvider, ProposeButton } from "./day-on-screen";
 import { EmptyPeriod } from "./empty-period";
 import { GroupMenu, type GroupPageLink } from "./group-menu";
@@ -42,10 +42,10 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   const isHelpHidden = (await cookies()).has(INSTALL_HELP_COOKIE);
   const today = dayOf(new Date(), group.timezone);
   const day = date ?? today;
-  const placed = activities.map((activity) => placeOnCalendar(activity, group.timezone));
-
   const week = weekOf(day);
-  const byDay = Map.groupBy(placed, (activity) => activity.day);
+  const month = monthOf(day).flat();
+  // The whole weeks of the month always include this one.
+  const byDay = placeOnDays(activities, month, group.timezone);
   const shared = { group, today, byDay };
   const position = { view, date: day };
 
@@ -93,7 +93,13 @@ export default async function CalendarPage({ params, searchParams }: Props) {
           <ProposeButton groupId={groupId} label={t("propose")} />
           <PeriodNav groupId={groupId} view="week" day={day} today={today} isCompact />
           <WeekList {...shared} week={week}>
-            <EmptyPeriod groupId={groupId} view="week" days={week} activities={placed} />
+            <EmptyPeriod
+              group={group}
+              view="week"
+              days={week}
+              byDay={byDay}
+              activities={activities}
+            />
           </WeekList>
         </DayOnScreenProvider>
       </div>
@@ -101,10 +107,11 @@ export default async function CalendarPage({ params, searchParams }: Props) {
       <div className="hidden px-8 lg:block">
         <PeriodNav groupId={groupId} view={view} day={day} today={today} hasViews />
         <EmptyPeriod
-          groupId={groupId}
+          group={group}
           view={view}
-          days={view === "week" ? week : monthOf(day).flat()}
-          activities={placed}
+          days={view === "week" ? week : month}
+          byDay={byDay}
+          activities={activities}
         />
         {view === "week" ? (
           <WeekGrid {...shared} week={week} position={position} />

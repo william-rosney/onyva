@@ -23,6 +23,8 @@ export function readActivityForm(
     description: text("description"),
     date: text("date"),
     time: text("time"),
+    endDate: text("endDate"),
+    endTime: text("endTime"),
     place: text("place"),
     link: text("link"),
     cost: text("cost"),
@@ -40,6 +42,19 @@ export function readActivityForm(
   else if (day && time && !startsAt) errors.time = "timeSkipped";
   else if (startsAt && startsAt <= now) errors.time = "timePast";
 
+  const endDay = parseDay(values.endDate);
+  const endTime = parseTime(values.endTime);
+  const endsAt = endDay && endTime ? instantAt(endDay, endTime, timezone) : null;
+  if (values.endDate || values.endTime) {
+    if (!endDay) errors.endDate = "dateInvalid";
+    else if (day && endDay < day) errors.endDate = "endNotAfterStart";
+    if (!endTime) errors.endTime = "timeInvalid";
+    else if (endDay && !endsAt) errors.endTime = "timeSkipped";
+    else if (!errors.endDate && startsAt && endsAt && endsAt <= startsAt) {
+      errors.endTime = "endNotAfterStart";
+    }
+  }
+
   const cost = values.cost.replace(/\s/g, "").replace(",", ".");
   if (cost && !/^\d{1,6}(\.\d{1,2})?$/.test(cost)) errors.cost = "costInvalid";
   if (values.travel && !/^\d{1,5}$/.test(values.travel)) errors.travel = "travelInvalid";
@@ -48,6 +63,7 @@ export function readActivityForm(
     title: values.title,
     description: values.description,
     startsAt: startsAt ?? now,
+    endsAt: startsAt && endsAt && endsAt > startsAt ? endsAt : undefined,
     place: values.place,
     link: withProtocol(values.link) || undefined,
     costCents: cost && !errors.cost ? Math.round(Number(cost) * 100) : undefined,
@@ -76,13 +92,15 @@ export function toFormValues(
   timezone: string,
   locale: string,
 ): ActivityFormValues {
-  const { costCents, travelMinutes } = activity;
+  const { costCents, travelMinutes, endsAt } = activity;
   const cost = costCents === null ? "" : (costCents / 100).toFixed(costCents % 100 ? 2 : 0);
   return {
     title: activity.title,
     description: activity.description ?? "",
     date: dayOf(activity.startsAt, timezone),
     time: timeOf(activity.startsAt, timezone),
+    endDate: endsAt ? dayOf(endsAt, timezone) : "",
+    endTime: endsAt ? timeOf(endsAt, timezone) : "",
     place: activity.place ?? "",
     link: activity.link ?? "",
     cost: locale === "fr" ? cost.replace(".", ",") : cost,

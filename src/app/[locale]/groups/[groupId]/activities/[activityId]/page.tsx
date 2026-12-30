@@ -6,6 +6,7 @@ import { allowedChanges, allowedVoters } from "@/server/access";
 import { activityColors, ActivityIllustration } from "../../activity-look";
 import { BackLink } from "../../../../back-link";
 import { calendarHref, readPosition } from "../../calendar-href";
+import { CLOCK } from "../../clock-format";
 import { CancelledTag } from "../../cancelled-tag";
 import { DemoBanner } from "../../demo-banner";
 import { LiveUpdates } from "../../live-updates";
@@ -53,9 +54,18 @@ function ActivityDetails({
   const t = useTranslations("Activity");
   const format = useFormatter();
   const duration = useDuration();
-  const { startsAt, travelMinutes, costCents } = activity;
-  const time = (instant: Date) =>
-    format.dateTime(instant, { timeZone: group.timezone, hour: "numeric", minute: "2-digit" });
+  const { startsAt, endsAt, travelMinutes, costCents } = activity;
+  const time = (instant: Date) => format.dateTime(instant, { timeZone: group.timezone, ...CLOCK });
+  const dateAndTime = (instant: Date) =>
+    format.dateTime(instant, {
+      timeZone: group.timezone,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      ...CLOCK,
+    });
+  const endsSameDay = endsAt && dayOf(endsAt, group.timezone) === dayOf(startsAt, group.timezone);
 
   return (
     <main className="mx-auto max-w-6xl p-5 pb-12 lg:p-8">
@@ -74,17 +84,7 @@ function ActivityDetails({
           <ActivityIllustration activity={activity} />
           <div className="p-5 lg:p-8">
             <p className="font-bold first-letter:uppercase">
-              <time dateTime={startsAt.toISOString()}>
-                {format.dateTime(startsAt, {
-                  timeZone: group.timezone,
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </time>
+              <time dateTime={startsAt.toISOString()}>{dateAndTime(startsAt)}</time>
             </p>
             <h1
               className={`font-display mt-2 text-3xl leading-tight font-extrabold wrap-anywhere lg:text-4xl ${activity.cancelledAt ? "line-through" : ""}`}
@@ -102,6 +102,21 @@ function ActivityDetails({
               </p>
             )}
             <dl className="mt-6 grid gap-3">
+              {endsAt && (
+                <>
+                  <Fact label={t("end")}>
+                    <time
+                      dateTime={endsAt.toISOString()}
+                      className="inline-block first-letter:uppercase"
+                    >
+                      {endsSameDay ? time(endsAt) : dateAndTime(endsAt)}
+                    </time>
+                  </Fact>
+                  <Fact label={t("duration")}>
+                    {duration((endsAt.getTime() - startsAt.getTime()) / 60_000)}
+                  </Fact>
+                </>
+              )}
               {activity.place && <Fact label={t("place")}>{activity.place}</Fact>}
               {travelMinutes !== null && (
                 <Fact label={t("travel")}>

@@ -1,13 +1,12 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { SLOT_TIMES } from "@/lib/open-slots";
 import { readTypedTime, showTime } from "@/lib/typed-date";
 import { PickerIcon, pickerClass, TypedInput, type TypedFieldProps } from "./typed-input";
 
 /** A time, typed or picked from a list. */
-export function TimeField(props: TypedFieldProps) {
-  const t = useTranslations("ActivityForm");
+export function TimeField({ pickLabel, ...props }: TypedFieldProps) {
   const locale = useLocale();
 
   return (
@@ -24,7 +23,7 @@ export function TimeField(props: TypedFieldProps) {
           <PickerIcon path="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0" />
           {/* Invisible above the icon: a phone opens its own list, with these words in it. */}
           <select
-            aria-label={t("pickTime")}
+            aria-label={pickLabel}
             value={value ?? ""}
             onChange={(event) => pick(event.target.value)}
             className="absolute inset-0 size-full cursor-pointer text-base opacity-0"

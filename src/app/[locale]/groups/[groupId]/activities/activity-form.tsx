@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { parseDay } from "@/lib/calendar";
 import { Link } from "@/i18n/navigation";
 import type { ActivityField, ActivityFormState, ActivityFormValues } from "./activity-form-state";
 import { primaryButtonClass } from "../../../button";
@@ -32,6 +34,7 @@ export function ActivityForm({
   const t = useTranslations("ActivityForm");
   const { state, isPending, formProps } = useKeptForm(submit, initialValues);
   const { values, errors, failure } = state;
+  const [startDay, setStartDay] = useState(() => parseDay(initialValues.date));
 
   const field = (name: ActivityField) => {
     const error = errors?.[name];
@@ -46,10 +49,37 @@ export function ActivityForm({
       </Field>
       <div className="grid gap-6 sm:grid-cols-2">
         <Field {...field("date")} hint={t("dateHint")}>
-          {(props) => <DateField {...props} today={today} defaultValue={values.date} required />}
+          {(props) => (
+            <DateField
+              {...props}
+              defaultValue={values.date}
+              today={today}
+              onValue={setStartDay}
+              pickLabel={t("pickDate")}
+              required
+            />
+          )}
         </Field>
         <Field {...field("time")} hint={t("timezone", { timezone: timezone.replaceAll("_", " ") })}>
-          {(props) => <TimeField {...props} defaultValue={values.time} required />}
+          {(props) => (
+            <TimeField {...props} defaultValue={values.time} pickLabel={t("pickTime")} required />
+          )}
+        </Field>
+        <Field {...field("endDate")} optional={optional} hint={t("dateHint")}>
+          {(props) => (
+            <DateField
+              {...props}
+              defaultValue={values.endDate}
+              today={today}
+              min={startDay && startDay > today ? startDay : today}
+              pickLabel={t("pickEndDate")}
+            />
+          )}
+        </Field>
+        <Field {...field("endTime")} optional={optional}>
+          {(props) => (
+            <TimeField {...props} defaultValue={values.endTime} pickLabel={t("pickEndTime")} />
+          )}
         </Field>
       </div>
       <Field {...field("description")} optional={optional}>

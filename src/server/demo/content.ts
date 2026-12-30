@@ -15,6 +15,8 @@ type Plan = {
   day: number;
   /** Local time in the Group's timezone. */
   time: string;
+  /** On the same day, or on the next one when it is earlier than `time`. */
+  endTime?: string;
   proposedBy: MemberKey;
   illustration: Illustration;
   costCents?: number;
@@ -30,6 +32,7 @@ const plans = {
   hike: {
     day: -5,
     time: "09:30",
+    endTime: "16:00",
     proposedBy: "karim",
     illustration: "hike",
     travelMinutes: 50,
@@ -55,6 +58,7 @@ const plans = {
   climbing: {
     day: 1,
     time: "18:30",
+    endTime: "20:00",
     proposedBy: "tom",
     illustration: "climbing",
     costCents: 1400,
@@ -74,6 +78,7 @@ const plans = {
   museum: {
     day: 5,
     time: "14:00",
+    endTime: "16:30",
     proposedBy: "visitor",
     illustration: "museum",
     costCents: 1200,
@@ -92,6 +97,7 @@ const plans = {
   concert: {
     day: 13,
     time: "20:30",
+    endTime: "00:30",
     proposedBy: "ines",
     illustration: "concert",
     costCents: 3200,

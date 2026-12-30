@@ -8,6 +8,7 @@ import { CancelledTag } from "../cancelled-tag";
 import { LinkPending } from "../../../link-pending";
 import type { Group } from "../load";
 import { MemberFace } from "../member-face";
+import { ActivityTime } from "./activity-time";
 import { comingCount, type CalendarActivity } from "./calendar-activity";
 import { DaySection, StripDay } from "./day-on-screen";
 
@@ -104,7 +105,6 @@ function Poster({
   isPast: boolean;
 }) {
   const t = useTranslations("Calendar");
-  const format = useFormatter();
   const coming = activity.votes.filter(({ answer }) => answer === "yes");
 
   return (
@@ -114,13 +114,7 @@ function Poster({
       {!isPast && <ActivityIllustration activity={activity} />}
       <div className="p-5">
         <p className="flex flex-wrap items-center gap-2 font-bold">
-          <time dateTime={activity.startsAt.toISOString()}>
-            {format.dateTime(activity.startsAt, {
-              timeZone: group.timezone,
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </time>
+          <ActivityTime activity={activity} timezone={group.timezone} showsEnd />
           {activity.cancelledAt && <CancelledTag />}
         </p>
         <h4 className="font-display mt-1 text-2xl leading-tight font-extrabold wrap-anywhere">

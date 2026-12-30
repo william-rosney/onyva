@@ -20,7 +20,7 @@ _Avoid_: Owner, organizer
 The means by which a person who is not yet in a Group becomes a Member of it.
 
 **Activity**:
-Something a Member proposes that the Group do at a given date and time.
+Something a Member proposes that the Group do at a given date and time. It may also say when it ends.
 _Avoid_: Event, outing
 
 **Calendar**:

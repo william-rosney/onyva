@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db/client";
 import { activities, activityIllustration, members, votes } from "@/server/db/schema";
@@ -11,6 +11,10 @@ const activityColumns = {
   title: activities.title,
   description: activities.description,
   startsAt: activities.startsAt,
+  // A version of Onyva older than ends may have moved the start past one, which then means nothing.
+  endsAt: sql<Date | null>`
+    case when ${activities.endsAt} > ${activities.startsAt} then ${activities.endsAt} end
+  `.mapWith(activities.endsAt),
   place: activities.place,
   link: activities.link,
   costCents: activities.costCents,
@@ -84,20 +88,23 @@ export async function readActivity(
 
 const MAX_INTEGER = 2_147_483_647;
 
-export const activityInput = z.object({
-  title: z.string().trim().min(1).max(120),
-  description: z.string().trim().max(2000).optional(),
-  startsAt: z.date(),
-  place: z.string().trim().max(200).optional(),
-  // Shown as a link to the other Members, so never "javascript:" or the like.
-  link: z
-    .url({ protocol: /^https?$/ })
-    .max(2000)
-    .optional(),
-  costCents: z.int().min(0).max(MAX_INTEGER).optional(),
-  travelMinutes: z.int().min(0).max(MAX_INTEGER).optional(),
-  illustration: z.enum(activityIllustration.enumValues).default("generic"),
-});
+export const activityInput = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(2000).optional(),
+    startsAt: z.date(),
+    endsAt: z.date().optional(),
+    place: z.string().trim().max(200).optional(),
+    // Shown as a link to the other Members, so never "javascript:" or the like.
+    link: z
+      .url({ protocol: /^https?$/ })
+      .max(2000)
+      .optional(),
+    costCents: z.int().min(0).max(MAX_INTEGER).optional(),
+    travelMinutes: z.int().min(0).max(MAX_INTEGER).optional(),
+    illustration: z.enum(activityIllustration.enumValues).default("generic"),
+  })
+  .refine(({ startsAt, endsAt }) => !endsAt || endsAt > startsAt, { path: ["endsAt"] });
 
 export type ActivityInput = z.input<typeof activityInput>;
 
@@ -113,11 +120,12 @@ export class ChangeClosed extends Error {
 
 /** The columns for an input. What was left empty is null, so that editing can clear it. */
 function toColumns(input: ActivityInput) {
-  const { description, place, link, costCents, travelMinutes, ...rest } =
+  const { endsAt, description, place, link, costCents, travelMinutes, ...rest } =
     activityInput.parse(input);
   if (rest.startsAt.getTime() <= Date.now()) throw new StartsInPast();
   return {
     ...rest,
+    endsAt: endsAt ?? null,
     description: description || null,
     place: place || null,
     link: link ?? null,

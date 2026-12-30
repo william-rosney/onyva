@@ -1,12 +1,14 @@
 "use client";
 
 import { useLocale, type Locale } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import type { InputProps } from "../../../field";
 
 export type TypedFieldProps = InputProps & {
   defaultValue: string;
   required?: boolean;
+  /** Names the button that picks a value. */
+  pickLabel: string;
 };
 
 type Writing = {
@@ -24,10 +26,12 @@ export function TypedInput({
   className,
   read,
   show,
+  onValue,
   picker,
   ...props
-}: TypedFieldProps &
+}: Omit<TypedFieldProps, "pickLabel"> &
   Writing & {
+    onValue?: (value: string | null) => void;
     inputMode?: "numeric" | "text";
     picker: (value: string | null, pick: (value: string) => void) => ReactNode;
   }) {
@@ -40,10 +44,16 @@ export function TypedInput({
   const [text, setText] = useState(() => display(defaultValue));
   const value = read(text, locale);
 
+  function change(typed: string) {
+    setText(typed);
+    onValue?.(read(typed, locale));
+  }
+
   // Keeps what was typed before the page became interactive.
-  useEffect(() => {
-    if (ref.current) setText(ref.current.value);
-  }, []);
+  const keepTyped = useEffectEvent(() => {
+    if (ref.current && ref.current.value !== text) change(ref.current.value);
+  });
+  useEffect(() => keepTyped(), []);
 
   return (
     <span className="relative block">
@@ -52,13 +62,13 @@ export function TypedInput({
         ref={ref}
         type="text"
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => change(event.target.value)}
         onBlur={() => setText(display(text))}
         autoComplete="off"
         className={`${className} pr-14`}
       />
       <input type="hidden" name={name} value={value ?? text} />
-      {picker(value, (picked) => setText(show(picked, locale)))}
+      {picker(value, (picked) => change(show(picked, locale)))}
     </span>
   );
 }
