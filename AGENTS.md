@@ -6,6 +6,7 @@ A Group proposes Activities on a shared Calendar and its Members vote on whether
 
 - [GLOSSARY.md](GLOSSARY.md): the domain vocabulary. Read it before naming anything in code, tests, tickets or UI copy, and use its terms exactly.
 - [docs/adr/](docs/adr/): decisions and their reasons. Read before changing the stack, hosting, authentication, access rules or realtime. When your work contradicts an ADR, say so and stop for a decision.
+- [docs/deployment.md](docs/deployment.md): how production is deployed, rolled back and restored. Read it before writing a migration or changing the image.
 - GitHub issue labelled `spec`: what v1 includes and excludes. Read it before starting a ticket.
 
 ## Rules the code cannot tell you

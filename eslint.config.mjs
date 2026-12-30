@@ -15,5 +15,11 @@ export default defineConfig([
     rules: { "@typescript-eslint/no-deprecated": "error" },
   },
   prettier,
-  globalIgnores([".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
+  globalIgnores([
+    ".next/**",
+    "dist/**",
+    "next-env.d.ts",
+    "playwright-report/**",
+    "test-results/**",
+  ]),
 ]);

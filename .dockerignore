@@ -1,0 +1,11 @@
+# Only what the build needs. A new file at the root must be allowed here.
+*
+!drizzle
+!messages
+!src
+!next.config.ts
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!postcss.config.mjs
+!tsconfig.json

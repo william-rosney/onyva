@@ -3,6 +3,7 @@
 
 # Build output
 /.next/
+/dist/
 *.tsbuildinfo
 next-env.d.ts
 

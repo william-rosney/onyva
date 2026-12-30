@@ -3,7 +3,9 @@ import { getAuth } from "./auth";
 
 /** The caller's session, read from the database, or null. */
 export async function getSession() {
-  return getAuth().api.getSession({ headers: await headers() });
+  // Read first: it keeps `next build` from going on to the configuration, which only exists at runtime.
+  const requestHeaders = await headers();
+  return getAuth().api.getSession({ headers: requestHeaders });
 }
 
 /** The person signed in with an account, or null. A demo visitor has a session but no account. */
