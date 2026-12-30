@@ -36,6 +36,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
         googleFailed={query.error !== undefined}
         groupLink={groupLink}
       />
+      <Link href="/privacy" className={`${textLinkClass} mt-8`}>
+        {t("privacy")}
+      </Link>
     </main>
   );
 }

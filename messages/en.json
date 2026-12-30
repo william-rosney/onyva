@@ -12,7 +12,8 @@
     "noGroup": "You are not in a group yet. Create one, or open the invitation link you were sent.",
     "admin": "Admin",
     "createGroup": "Create a group",
-    "deleteAccount": "Delete my account"
+    "deleteAccount": "Delete my account",
+    "privacy": "Privacy"
   },
   "SignIn": {
     "title": "Sign in",
@@ -39,7 +40,8 @@
       "sendFailed": "The code could not be sent. Try again in a moment.",
       "failed": "You could not be signed in. Try again in a moment.",
       "google": "Signing in with Google did not work. Try again, or get a code by email."
-    }
+    },
+    "privacy": "Privacy"
   },
   "GroupForm": {
     "title": "Create a group",
@@ -370,6 +372,52 @@
       "museum": "Museum",
       "picnic": "Picnic",
       "concert": "Concert"
+    }
+  },
+  "Privacy": {
+    "title": "Privacy",
+    "home": "Back to the home page",
+    "description": "What Onyva keeps about you, and what you can do about it. This data only serves to make Onyva work: there are no ads and no audience measurement, and nothing is sold.",
+    "responsible": {
+      "title": "Who is responsible",
+      "text": "{owner} is responsible for Onyva. For any question or request about your data, write to <contact></contact>."
+    },
+    "stored": {
+      "title": "What is stored",
+      "account": "<strong>Your account:</strong> your email address. If you continue with Google, also your name, the address of your profile picture and the sign-in tokens that Google sends.",
+      "sessions": "<strong>Your sign-ins:</strong> for each one, your network address (IP) and the browser you use.",
+      "groups": "<strong>Your groups:</strong> their name and timezone, your name and your role in each one, the activities you propose and your votes.",
+      "limits": "<strong>Protection against abuse:</strong> for about a day, your network address and a coded form of the email address you type, to limit repeated attempts. A sign-in code that was never used is also kept for about a day, with its email address.",
+      "cookies": "<strong>In your browser:</strong> a cookie that keeps you signed in and, if needed, one that remembers your language. Another one protects signing in with Google while it takes place.",
+      "visibility": "The other members of a group see your name, your activities and your votes in it. Onyva never shows them your email address."
+    },
+    "represented": {
+      "title": "People without an account",
+      "text": "An admin can add someone who does not use Onyva to a group. The admin enters that person's name and votes for them. If you were added this way and do not agree, ask an admin of the group to remove you, or write to the address above to have your name erased."
+    },
+    "demo": {
+      "title": "The demo",
+      "text": "It needs no account and asks for neither your name nor your email address. Your demo group is deleted after 24 hours, with your network address and the browser recorded when it was opened."
+    },
+    "others": {
+      "title": "Who else handles this data",
+      "cloudflare": "<strong>Cloudflare</strong> checks that you are not a robot when you open the demo or ask for a code. Its <addendum>Turnstile Privacy Addendum</addendum> says what this check collects. Cloudflare also stores the backups.",
+      "resend": "<strong>Resend</strong> receives your email address to send you the sign-in codes, from the United States.",
+      "google": "<strong>Google</strong> is involved only if you choose to sign in with it.",
+      "host": "<strong>The hosting provider</strong> runs the server that holds Onyva and its data."
+    },
+    "duration": {
+      "title": "How long it is kept",
+      "sessions": "<strong>A sign-in</strong> lasts 30 days at most, and is then deleted. Signing out deletes it at once.",
+      "account": "<strong>Your account</strong> is kept until you delete it, and <strong>a group</strong> until an admin deletes it.",
+      "backups": "<strong>Backups</strong> are made every day, and the latest 14 are kept. What is deleted can therefore remain in them for about two weeks."
+    },
+    "choices": {
+      "title": "What you can do",
+      "leave": "<strong>Leave a group,</strong> from its list of members. Your upcoming votes are deleted. Your activities and past votes stay, with your name.",
+      "delete": "<strong>Delete your account,</strong> from the home page. Your name and your email address are erased. Your activities and past votes stay, under the name “Former member”.",
+      "write": "<strong>Write to</strong> <contact></contact> to get a copy of your data, or to have it corrected or erased.",
+      "authority": "If the answer does not satisfy you, you can complain to the data protection authority of your country."
     }
   },
   "Error": {
