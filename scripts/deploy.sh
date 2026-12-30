@@ -8,12 +8,15 @@ image=$1
 version=$2
 timeout=${DEPLOY_TIMEOUT:-300}
 
-# Answers are never printed: this log is public. The token goes through a file descriptor, so that it
+# This log is public: it shows neither the answers nor the address of Dokploy. The token goes through a file descriptor, so that it
 # does not appear in the list of processes.
 call() {
-  curl --fail --silent --show-error --max-time 30 --output /dev/null \
+  curl --fail --silent --max-time 30 --output /dev/null \
     --header @<(printf 'x-api-key: %s' "$DOKPLOY_TOKEN") \
-    --json "$2" "$DOKPLOY_URL/api/$1"
+    --json "$2" "$DOKPLOY_URL/api/$1" || {
+    echo "Dokploy did not accept $1 (curl error $?)" >&2
+    return 1
+  }
 }
 
 # The image is public, so it needs no registry account.

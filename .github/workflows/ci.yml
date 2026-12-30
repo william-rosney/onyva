@@ -91,7 +91,7 @@ jobs:
         with: { persist-credentials: false }
       - run: scripts/deploy.sh "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA" "$GITHUB_SHA"
         env:
-          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_APPLICATION_ID: ${{ vars.DOKPLOY_APPLICATION_ID }}
           DOKPLOY_TOKEN: ${{ secrets.DOKPLOY_TOKEN }}
           SITE_URL: ${{ vars.SITE_URL }}

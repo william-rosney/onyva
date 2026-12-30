@@ -2,7 +2,7 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm install --global corepack@latest && corepack enable
+RUN npm install --global corepack@0.37.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
@@ -23,7 +23,8 @@ ARG APP_VERSION=""
 ENV APP_VERSION=$APP_VERSION
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=3 \
+# The long start period leaves time for the migrations: Swarm replaces an unhealthy container.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=300s --retries=3 \
   CMD wget -qO /dev/null http://127.0.0.1:3000/api/health || exit 1
 # The server only starts once the migrations succeeded.
 CMD ["sh", "-c", "node migrate.cjs && exec node server.js"]

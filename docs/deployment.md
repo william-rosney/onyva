@@ -28,19 +28,22 @@ A migration runs while the previous version may still be needed. **Each migratio
   - `AUTH_SECRET` is generated for production only. Changing it signs everyone out.
   - `SMTP_URL` for Resend is `smtps://resend:API_KEY@smtp.resend.com:2465`. Many hosts block ports 25 and 465.
 
+### Check it on the live site
+
+- **Visitor addresses.** The sign-in and demo limits count visitors by the `x-forwarded-for` header. The proxy must replace the one a visitor sends, and pass on their real address: otherwise everyone shares one limit, or anyone can avoid it.
+- **Live Votes.** A Vote must appear in a second browser without a reload, which proves that the proxy does not hold the event stream back.
+
 ### Deployment access
 
 Create a Dokploy member used only for deployments, with access to this project alone and the permissions to create services and use the API. Generate the token as that member: the token of an owner controls the whole server.
 
-In GitHub, create the environment `production`, limit it to the branch `main`, and add the secret `DOKPLOY_TOKEN` to it. Then add these repository variables. Deployments are skipped until `DOKPLOY_APPLICATION_ID` exists, so add it last:
+In GitHub, create the environment `production` and limit it to the branch `main`. Then, in this order:
 
-| Variable                 | Value                                       |
-| ------------------------ | ------------------------------------------- |
-| `DOKPLOY_URL`            | Address of Dokploy, without a final slash   |
-| `SITE_URL`               | Same as `APP_URL`, without a final slash    |
-| `DOKPLOY_APPLICATION_ID` | Last part of the application's Dokploy page |
-
-After the first image is pushed, make the package public in its GitHub settings, so that the server can pull it without an account.
+1. Merge to `main` once, so that the image exists. The `deploy` job is skipped.
+2. Make the package `onyva` public in its GitHub settings, so that the server can pull it without an account.
+3. Add two secrets to the environment: `DOKPLOY_TOKEN`, and `DOKPLOY_URL`, the address of Dokploy without a final slash.
+4. Add two repository variables: `SITE_URL`, the same address as `APP_URL` without a final slash, and `DOKPLOY_APPLICATION_ID`, the last part of the application's page in Dokploy.
+5. Re-run all the jobs of the last run on `main`. This is the first deployment.
 
 Secrets live only in Dokploy and GitHub.
 
@@ -48,7 +51,9 @@ Secrets live only in Dokploy and GitHub.
 
 In GitHub Actions, open the last good run on `main` and re-run its `deploy` job alone. When GitHub no longer offers it, set the image to the SHA wanted in Dokploy and deploy.
 
-This does not undo migrations. The rule above is what makes the previous version work.
+Do this after a failed deployment too. Swarm has put the previous version back, but Dokploy still remembers the failed image and would try it again at the next deployment, such as after a change of variable.
+
+The job only proves that the site answers with that version. When the version was already running, read the log in Dokploy as well. A rollback does not undo migrations. The rule above is what makes the previous version work.
 
 ## Back up and restore
 
@@ -66,4 +71,15 @@ docker compose exec -T postgres dropdb -U onyva restore_test
 
 The file holds personal data: delete it afterwards.
 
-To recover production, stop the app, restore into a new empty database, check it, then point `DATABASE_URL` to it and start the app. The damaged database stays available until the new one is proven.
+To recover production, keep the damaged database until the new one is proven:
+
+1. Stop the app in Dokploy.
+2. On the server, with `DB` as the name of the database container:
+
+   ```bash
+   docker exec "$DB" createdb -U USER onyva_restored
+   gunzip -c backup.sql.gz | docker exec -i "$DB" pg_restore -U USER -d onyva_restored --no-owner --exit-on-error
+   ```
+
+3. Point `DATABASE_URL` to `onyva_restored`, start the app and check the site.
+4. **Change the database name in the daily backup, then run it once.** It would otherwise keep saving the damaged database.

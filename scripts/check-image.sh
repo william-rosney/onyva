@@ -5,7 +5,8 @@
 set -euo pipefail
 
 image=$1
-version=${2:-}
+expected=${2:+\"$2\"}
+expected=${expected:-null}
 name=onyva-image-check-$$
 database=onyva_image_check_$$
 network=onyva_default
@@ -56,8 +57,10 @@ done
 echo "It serves the pages and their files, without being root"
 fetch() { docker exec "$name" wget -qO- "http://127.0.0.1:3000$1"; }
 [ "$(docker exec "$name" id -u)" != 0 ] || fail "the server runs as root"
-[[ "$(fetch /api/health)" == *"\"version\":\"$version\""* ]] || fail "the health check has the wrong version"
-script=$(fetch /en | grep -oE '/_next/static/[^"?]+\.js' | head -n 1) || fail "the page has no script"
+[[ "$(fetch /api/health)" == *"\"version\":$expected"* ]] || fail "the health check has the wrong version"
+page=$(fetch /en) || fail "the page does not load"
+[[ $page =~ /_next/static/[^\"?]+\.js ]] || fail "the page has no script"
+script=${BASH_REMATCH[0]}
 fetch "$script" >/dev/null || fail "the static files are missing"
 
 echo "It stops when asked"
