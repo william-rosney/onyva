@@ -13,7 +13,24 @@
     "admin": "Admin",
     "createGroup": "Create a group",
     "deleteAccount": "Delete my account",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "howItWorks": "How it works",
+    "points": {
+      "propose": {
+        "title": "Propose",
+        "text": "A title, a date and a time are enough. The activity is on the group's calendar at once."
+      },
+      "vote": {
+        "title": "Vote",
+        "text": "Yes, no or maybe. Everyone sees the votes arrive live, and can change theirs until the start."
+      },
+      "include": {
+        "title": "Leave nobody out",
+        "text": "Someone does not use the app? An admin adds them to the group and votes for them."
+      }
+    },
+    "exampleCaption": "An activity, as the group sees it",
+    "sourceCode": "Source code"
   },
   "SignIn": {
     "title": "Sign in",

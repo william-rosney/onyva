@@ -13,7 +13,24 @@
     "admin": "Admin",
     "createGroup": "Créer un groupe",
     "deleteAccount": "Supprimer mon compte",
-    "privacy": "Confidentialité"
+    "privacy": "Confidentialité",
+    "howItWorks": "Comment ça marche",
+    "points": {
+      "propose": {
+        "title": "Proposez",
+        "text": "Un titre, une date et une heure suffisent. L'activité est aussitôt sur le calendrier du groupe."
+      },
+      "vote": {
+        "title": "Votez",
+        "text": "Oui, non ou peut-être. Chacun voit les votes arriver en direct, et peut changer le sien jusqu'au début."
+      },
+      "include": {
+        "title": "N'oubliez personne",
+        "text": "Quelqu'un n'utilise pas l'application ? Un admin l'ajoute au groupe et vote à sa place."
+      }
+    },
+    "exampleCaption": "Une activité, telle que le groupe la voit",
+    "sourceCode": "Code source"
   },
   "SignIn": {
     "title": "Se connecter",

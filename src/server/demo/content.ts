@@ -46,6 +46,7 @@ const plans = {
     travelMinutes: 15,
     votes: { visitor: "yes", lea: "yes", karim: "maybe", ines: "yes", tom: "yes" },
   },
+  // Also the example on the home page, which looks for the Activity of today.
   dinner: {
     day: 0,
     time: "20:00",

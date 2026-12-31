@@ -7,9 +7,12 @@ import { getAccount } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 import { Brand } from "./brand";
 import { primaryButtonClass } from "./button";
+import { ExampleActivity, HowItWorks } from "./presentation";
 import { SignOutButton } from "./sign-out-button";
 import { TryDemoButton } from "./try-demo-button";
 import { textLinkClass } from "./text-link";
+
+const SOURCE_CODE = "https://github.com/william-rosney/onyva";
 
 export default async function HomePage() {
   const locale = await getLocale();
@@ -21,12 +24,9 @@ export default async function HomePage() {
   return (
     <main className="bg-sun min-h-safe-dvh flex flex-col justify-between gap-10 p-6 md:p-12">
       <Brand />
-      <div className="max-w-3xl">
-        <h1 className="font-display text-4xl leading-tight font-extrabold text-balance md:text-6xl">
-          {t("title")}
-        </h1>
-        <p className="mt-6 max-w-prose text-lg">{t("description")}</p>
-        {account ? (
+      {account ? (
+        <div className="max-w-3xl">
+          <Introduction />
           <div className="mt-8">
             <MyGroups userId={account.id} />
             <p className="mt-10 break-words">{t("signedInAs", { email: account.email })}</p>
@@ -37,15 +37,22 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-        ) : (
-          <>
-            <TryDemoButton siteKey={getEnv().TURNSTILE_SITE_KEY} />
-            <Link href="/sign-in" className={`${textLinkClass} mt-4 font-semibold`}>
-              {t("signIn")}
-            </Link>
-          </>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          <div className="grid items-center gap-12 lg:grid-cols-[3fr_2fr]">
+            <div className="max-w-3xl">
+              <Introduction />
+              <TryDemoButton siteKey={getEnv().TURNSTILE_SITE_KEY} />
+              <Link href="/sign-in" className={`${textLinkClass} mt-4 font-semibold`}>
+                {t("signIn")}
+              </Link>
+            </div>
+            <ExampleActivity />
+          </div>
+          <HowItWorks />
+        </>
+      )}
       <div className="flex flex-wrap gap-x-6">
         <Link
           href="/"
@@ -59,8 +66,23 @@ export default async function HomePage() {
         <Link href="/privacy" className={textLinkClass}>
           {t("privacy")}
         </Link>
+        <a href={SOURCE_CODE} className={textLinkClass}>
+          {t("sourceCode")}
+        </a>
       </div>
     </main>
+  );
+}
+
+async function Introduction() {
+  const t = await getTranslations("Home");
+  return (
+    <>
+      <h1 className="font-display text-4xl leading-tight font-extrabold text-balance md:text-6xl">
+        {t("title")}
+      </h1>
+      <p className="mt-6 max-w-prose text-lg">{t("description")}</p>
+    </>
   );
 }
 
