@@ -194,6 +194,12 @@ export const activityIllustration = pgEnum("activity_illustration", [
   "museum",
   "picnic",
   "concert",
+  "beach",
+  "bike",
+  "sport",
+  "coffee",
+  "party",
+  "travel",
 ]);
 
 export const activities = pgTable(

@@ -406,7 +406,13 @@
       "cinema": "Cinéma",
       "museum": "Musée",
       "picnic": "Pique-nique",
-      "concert": "Concert"
+      "concert": "Concert",
+      "beach": "Plage",
+      "bike": "Vélo",
+      "sport": "Sport",
+      "coffee": "Café",
+      "party": "Fête",
+      "travel": "Voyage"
     }
   },
   "Privacy": {

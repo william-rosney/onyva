@@ -10,6 +10,23 @@ describe("searchIllustrations", () => {
     ["jeux de société", "games"],
     ["l'escalade", "climbing"],
     ["mountain", "hike"],
+    ["plage", "beach"],
+    ["beach", "beach"],
+    ["balade à vélo", "bike"],
+    ["bike", "bike"],
+    ["football", "sport"],
+    ["un café", "coffee"],
+    ["coffee", "coffee"],
+    ["anniversaire", "party"],
+    ["birthday party", "party"],
+    ["voyages", "travel"],
+    ["trip", "travel"],
+    ["swimming", "beach"],
+    ["bicyclette", "bike"],
+    ["soccer", "sport"],
+    ["coffee shop", "coffee"],
+    ["parties", "party"],
+    ["road trip", "travel"],
   ])("finds %s", (query, illustration) => {
     expect(searchIllustrations(query)).toContain(illustration);
   });
@@ -20,7 +37,7 @@ describe("searchIllustrations", () => {
   });
 
   it("gives everything for an empty search, and nothing for an unknown word", () => {
-    expect(searchIllustrations("  ")).toHaveLength(9);
+    expect(searchIllustrations("  ")).toHaveLength(15);
     expect(searchIllustrations("xylophone")).toEqual([]);
   });
 });
