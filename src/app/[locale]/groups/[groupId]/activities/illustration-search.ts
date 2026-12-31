@@ -12,16 +12,16 @@ const keywords: Record<Illustration, string> = {
   picnic: "pique-nique parc herbe panier plein air picnic park basket outdoor",
   concert: "concert musique jazz festival spectacle live music band gig show",
   beach:
-    "plage mer océan baignade nager piscine soleil sable lac beach sea ocean swim pool sun sand lake",
-  bike: "vélo cyclisme cycliste balade vtt piste cyclable bike bicycle cycling cycle ride mtb",
+    "plage mer océan baignade nager piscine soleil sable lac surf beach beaches sea ocean swimming pool sun sand lake",
+  bike: "vélo bicyclette cyclisme cycliste balade vtt piste cyclable bike biking biker bicycle cycling cycle ride mtb",
   sport:
-    "sport match football foot basket basketball tennis volley rugby badminton course gym entraînement game running run training",
+    "sport match football foot ballon jogging basket basketball tennis volley rugby badminton course gym entraînement game soccer running training",
   coffee:
-    "café thé goûter chocolat gâteau pâtisserie petit-déjeuner pause terrasse coffee tea cake snack bakery breakfast break",
+    "café thé goûter chocolat gâteau pâtisserie petit-déjeuner pause terrasse coffee shop tea cake snack bakery breakfast break",
   party:
-    "fête anniversaire soirée apéro danse danser bal mariage réveillon party birthday celebration dance drinks wedding",
+    "fête anniversaire soirée apéro danse danser bal mariage réveillon party parties birthday celebration dance drinks wedding",
   travel:
-    "voyage vacances week-end weekend séjour avion train valise départ travel trip holiday vacation getaway plane flight suitcase journey",
+    "voyage vacances week-end weekend séjour avion train valise départ travel travelling road trip holiday vacation getaway plane flight suitcase journey",
 };
 
 /** Without case, accents, or a final "s" or "x", so that "Musées" finds "musée". */

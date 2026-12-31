@@ -21,6 +21,12 @@ describe("searchIllustrations", () => {
     ["birthday party", "party"],
     ["voyages", "travel"],
     ["trip", "travel"],
+    ["swimming", "beach"],
+    ["bicyclette", "bike"],
+    ["soccer", "sport"],
+    ["coffee shop", "coffee"],
+    ["parties", "party"],
+    ["road trip", "travel"],
   ])("finds %s", (query, illustration) => {
     expect(searchIllustrations(query)).toContain(illustration);
   });
