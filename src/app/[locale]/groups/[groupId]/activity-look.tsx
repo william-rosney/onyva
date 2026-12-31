@@ -183,6 +183,181 @@ const looks: Record<Illustration, Look> = {
       </>
     ),
   },
+  beach: {
+    colors: "bg-tomato text-ink",
+    drawing: (
+      <>
+        <circle cx="58" cy="50" r="24" fill="#ffc933" />
+        <path d="M0 76h240v50H0z" fill="#2346e8" />
+        <path
+          d="M14 92q9-8 18 0t18 0 18 0m-26 14q9-8 18 0t18 0"
+          fill="none"
+          stroke="#9fdcf5"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <path d="M0 124q66-14 118-12t122-14v52H0z" fill="#ffc933" />
+        <path d="m160 46 14 88" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+        <path d="M102 72q2-50 55-58 53-8 69 38z" fill="#fff" />
+        <path
+          d="M102 72q2-50 55-58-20 18-20 52zm55-58q26 12 37 43l32-5q-16-46-69-38z"
+          fill="#e0245e"
+        />
+        <path d="m44 128 58-6 14 14-64 7z" fill="#3b1a6e" />
+        <path d="m62 126 12-1 14 14-14 2z" fill="#ffb3d1" />
+        <circle cx="204" cy="128" r="12" fill="#fff" />
+        <path d="M204 116a12 12 0 0 1 12 12h-12zm0 24a12 12 0 0 1-12-12h12z" fill="#2346e8" />
+      </>
+    ),
+  },
+  bike: {
+    colors: "bg-mint text-ink",
+    drawing: (
+      <>
+        <circle cx="204" cy="32" r="16" fill="#ffc933" />
+        <path d="M0 104q60-30 120-12t120-14v72H0z" fill="#1f5b4f" />
+        <path d="M0 126h240v24H0z" fill="#3b1a6e" />
+        <path d="M14 139h30m30 0h30m30 0h30m30 0h30" stroke="#fff" strokeWidth="4" />
+        <g fill="#fff" stroke="#1b1030" strokeWidth="6">
+          <circle cx="72" cy="96" r="29" />
+          <circle cx="166" cy="96" r="29" />
+        </g>
+        <path
+          d="m72 96 28-40h46l-36 40zm38 0L96 42m70 54-24-60"
+          fill="none"
+          stroke="#e0245e"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M84 41h24m34-5h14q8 2 4 12"
+          fill="none"
+          stroke="#1b1030"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="110" cy="96" r="8" fill="#ffc933" />
+      </>
+    ),
+  },
+  sport: {
+    colors: "bg-sun text-ink",
+    drawing: (
+      <>
+        <path d="M0 118h240v32H0z" fill="#1f5b4f" />
+        <path d="M0 130h240" stroke="#fff" strokeWidth="4" />
+        <path d="m158 88-18 40" stroke="#3b1a6e" strokeWidth="11" strokeLinecap="round" />
+        <g transform="rotate(24 176 50)">
+          <ellipse cx="176" cy="50" rx="28" ry="36" fill="#fff" />
+          <path
+            d="M164 18v64m12-68v72m12-68v64m-38-46h52m-54 14h56m-52 14h48"
+            stroke="#9fdcf5"
+            strokeWidth="3"
+          />
+          <ellipse cx="176" cy="50" rx="28" ry="36" fill="none" stroke="#2346e8" strokeWidth="8" />
+        </g>
+        <circle cx="72" cy="90" r="38" fill="#ff6a4d" />
+        <path
+          d="M34 90h76M72 52v76M46 62q24 28 0 56m52-56q-24 28 0 56"
+          fill="none"
+          stroke="#1b1030"
+          strokeWidth="4"
+        />
+        <circle cx="198" cy="120" r="11" fill="#9fe0b8" />
+      </>
+    ),
+  },
+  coffee: {
+    colors: "bg-rose text-ink",
+    drawing: (
+      <>
+        <path d="M0 118h240v32H0z" fill="#3b1a6e" />
+        <path d="M134 68h14q20 0 20 16t-26 18" fill="none" stroke="#fff" strokeWidth="9" />
+        <path d="M58 58h84v22q0 38-42 38T58 80z" fill="#fff" />
+        <path d="M58 72h84v8q0 6-2 12H60q-2-6-2-12z" fill="#2346e8" />
+        <ellipse cx="100" cy="58" rx="42" ry="9" fill="#1b1030" />
+        <path d="M42 116h116q-6 12-22 12H64q-16 0-22-12z" fill="#9fdcf5" />
+        <path
+          d="M82 40q-9-9 0-18m18 18q-9-9 0-18m18 18q-9-9 0-18"
+          fill="none"
+          stroke="#e0245e"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <circle cx="196" cy="108" r="21" fill="#ffc933" />
+        <g fill="#a8123f">
+          <circle cx="188" cy="101" r="4" />
+          <circle cx="203" cy="99" r="4" />
+          <circle cx="197" cy="112" r="4" />
+          <circle cx="185" cy="115" r="3" />
+          <circle cx="208" cy="114" r="3" />
+        </g>
+      </>
+    ),
+  },
+  party: {
+    colors: "bg-violet text-white",
+    drawing: (
+      <>
+        <path d="M0 10q120 40 240 0" fill="none" stroke="#fff" strokeWidth="4" />
+        <path d="m22 17 24 6-16 20zm96 13h24l-12 22z" fill="#ffc933" />
+        <path d="m70 27 24 3-14 21z" fill="#ff6a4d" />
+        <path d="m166 28 24-5-7 23z" fill="#9fe0b8" />
+        <path d="M58 100q8 26-4 50m44-34q-6 18 2 34" fill="none" stroke="#fff" strokeWidth="3" />
+        <path d="m58 98 7 10H51zm40 16 7 10H91z" fill="#fff" />
+        <ellipse cx="58" cy="76" rx="21" ry="25" fill="#e0245e" />
+        <ellipse cx="98" cy="92" rx="20" ry="24" fill="#9fdcf5" />
+        <path d="M136 98h72v52h-72z" fill="#ff6a4d" />
+        <path d="M130 86h84v16h-84z" fill="#ffb3d1" />
+        <path d="M164 86h16v64h-16z" fill="#ffc933" />
+        <path
+          d="M172 84q-28-4-22-16t22 16q28-4 22-16t-22 16"
+          fill="none"
+          stroke="#ffc933"
+          strokeWidth="6"
+          strokeLinejoin="round"
+        />
+        <g fill="#fff">
+          <circle cx="24" cy="62" r="4" />
+          <circle cx="26" cy="118" r="5" />
+          <circle cx="126" cy="70" r="4" />
+          <circle cx="222" cy="58" r="5" />
+        </g>
+      </>
+    ),
+  },
+  travel: {
+    colors: "bg-sky text-ink",
+    drawing: (
+      <>
+        <path d="M0 130h240v20H0z" fill="#1f5b4f" />
+        <g fill="#fff">
+          <path d="M20 50a12 12 0 0 1 12-12 17 17 0 0 1 32-2 13 13 0 0 1 8 25H30a11 11 0 0 1-10-11z" />
+          <path d="M168 104a10 10 0 0 1 10-10 14 14 0 0 1 26-1 11 11 0 0 1 6 21h-34a10 10 0 0 1-8-10z" />
+        </g>
+        <g transform="rotate(-16 160 50)">
+          <path d="m108 48-12-26h13l17 22z" fill="#e0245e" />
+          <path d="M108 42h84q22 2 26 12-4 8-26 8h-66q-16-4-18-20z" fill="#fff" />
+          <path d="m148 54-24 34h15l37-34z" fill="#2346e8" />
+          <path d="m152 42-12-20h12l22 20z" fill="#2346e8" />
+          <path d="M194 46q12 2 16 6h-16z" fill="#1b1030" />
+        </g>
+        <path
+          d="M66 76V62h28v14"
+          fill="none"
+          stroke="#3b1a6e"
+          strokeWidth="7"
+          strokeLinejoin="round"
+        />
+        <rect x="38" y="74" width="84" height="60" rx="9" fill="#ff6a4d" />
+        <path d="M52 74h9v60h-9zm47 0h9v60h-9z" fill="#3b1a6e" />
+        <circle cx="80" cy="104" r="11" fill="#ffc933" />
+        <path d="M48 134h14v7H48zm50 0h14v7H98z" fill="#1b1030" />
+      </>
+    ),
+  },
 };
 
 export const illustrations = Object.keys(looks) as Illustration[];

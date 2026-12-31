@@ -2,7 +2,7 @@ import type { Illustration } from "../load";
 
 /** Words that lead to each drawing, in both languages whichever one is displayed. */
 const keywords: Record<Illustration, string> = {
-  generic: "générale autre divers fête surprise general other party misc",
+  generic: "générale autre divers surprise general other misc",
   hike: "randonnée rando marche balade promenade montagne forêt nature hike hiking walk trek mountain forest",
   games: "jeux société cartes dés soirée ludothèque games board cards dice night puzzle",
   meal: "repas dîner déjeuner brunch restaurant resto cuisine manger food meal dinner lunch eat cooking",
@@ -11,6 +11,17 @@ const keywords: Record<Illustration, string> = {
   museum: "musée exposition expo art culture visite monument museum exhibition gallery visit",
   picnic: "pique-nique parc herbe panier plein air picnic park basket outdoor",
   concert: "concert musique jazz festival spectacle live music band gig show",
+  beach:
+    "plage mer océan baignade nager piscine soleil sable lac beach sea ocean swim pool sun sand lake",
+  bike: "vélo cyclisme cycliste balade vtt piste cyclable bike bicycle cycling cycle ride mtb",
+  sport:
+    "sport match football foot basket basketball tennis volley rugby badminton course gym entraînement game running run training",
+  coffee:
+    "café thé goûter chocolat gâteau pâtisserie petit-déjeuner pause terrasse coffee tea cake snack bakery breakfast break",
+  party:
+    "fête anniversaire soirée apéro danse danser bal mariage réveillon party birthday celebration dance drinks wedding",
+  travel:
+    "voyage vacances week-end weekend séjour avion train valise départ travel trip holiday vacation getaway plane flight suitcase journey",
 };
 
 /** Without case, accents, or a final "s" or "x", so that "Musées" finds "musée". */

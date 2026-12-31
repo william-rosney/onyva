@@ -71,8 +71,11 @@ test("a Member proposes an Activity, then edits it", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "Meal" })).toBeChecked();
   await page.getByLabel("Title").fill("Ramen night");
   await page.getByLabel("Place").fill("");
+  await page.getByLabel("Search for an illustration").fill("vélo");
+  await page.getByText("Bike ride", { exact: true }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(heading(page)).toHaveText("Ramen night");
+  await expect(details).toHaveClass(/bg-mint/);
   await expect(details).not.toContainText("Sakura");
 
   await page.getByRole("link", { name: "Back to the calendar" }).click();

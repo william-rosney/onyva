@@ -50,6 +50,13 @@
       "when": 1798648568732,
       "tag": "0006_activity_end",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798708667680,
+      "tag": "0007_more_illustrations",
+      "breakpoints": true
     }
   ]
 }
