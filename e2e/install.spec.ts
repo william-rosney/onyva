@@ -45,12 +45,14 @@ test("the content stays clear of the notch and the home indicator", async ({ pag
   const days = page.getByRole("navigation", { name: "Days of the week" });
   expect((await boxOf(days.getByRole("listitem").first())).y).toBeGreaterThanOrEqual(insets.top);
 
-  // A page as high as the screen still fits it, and its colour fills the edges.
+  // A page made to fill the screen does not go past it, and its colour fills the edges.
+  const tall = 2000;
+  await page.setViewportSize({ width, height: tall });
   await page.goto("/en");
   await browser.send("Emulation.setSafeAreaInsetsOverride", { insets });
   const footer = await boxOf(page.getByRole("link", { name: "Privacy" }));
-  expect(footer.y + footer.height).toBeLessThanOrEqual(height - insets.bottom);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+  expect(footer.y + footer.height).toBeLessThanOrEqual(tall - insets.bottom);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall);
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 201, 51)");
 });
 
